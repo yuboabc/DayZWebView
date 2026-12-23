@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "data": {
+    "ui.title": "每日签到",
+    "ui.subtitle": "每日零点刷新  ·  按服务器时间结算",
+    "ui.normal": "普通签到",
+    "ui.premium": "高级签到",
+    "ui.rules": "普通奖励每天可领一次。拥有高级资格时，还可以领取当天的高级奖励。两档领取顺序不限，过期无法补签。请先为奖励留出物品栏空间。"
+  },
+  "actions": [
+    {
+      "name": "toggleRules",
+      "steps": [
+        { "op": "visible", "id": "rules", "value": "toggle" },
+        { "op": "class", "id": "rules-toggle", "key": "selected", "value": "toggle" }
+      ]
+    },
+    {
+      "name": "selectTier",
+      "steps": [
+        { "op": "visible", "id": "rules", "value": "false" },
+        { "op": "class", "id": "rules-toggle", "key": "selected", "value": "false" },
+        { "op": "emit", "key": "changeTier" }
+      ]
+    },
+    {
+      "name": "returnToCalendar",
+      "steps": [
+        { "op": "scroll", "id": "calendar", "value": "start" }
+      ]
+    }
+  ]
+}

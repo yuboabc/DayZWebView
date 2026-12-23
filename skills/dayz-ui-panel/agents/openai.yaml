@@ -1,0 +1,6 @@
+interface:
+  display_name: "DayZ UI 面板开发"
+  short_description: "用 DZWebView、HTML/CSS 和 Enforce Script 开发 DayZ 游戏内界面"
+
+policy:
+  allow_implicit_invocation: true

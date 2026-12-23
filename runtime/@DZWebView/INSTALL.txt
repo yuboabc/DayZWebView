@@ -1,0 +1,32 @@
+DZWebView  |  DayZ 1.30
+
+将源码包 runtime 下的 @DZWebView 文件夹复制到本地 Mod 目录，或直接解压构建产物 DZWebView.zip。在 DayZ Launcher 里添加本地 Mod 并启用，或使用启动参数 "-mod=完整路径\@DZWebView"。不要同时加载另一份同名插件。
+
+演示
+  进入游戏，角色存活且清醒时关闭其他菜单，按 Home 打开野外电台。
+  在 DayZ 的 DZWebView 按键分组中可以修改快捷键。点击“关闭”或按 Esc 退出。
+  从野外电台右下角进入“动画演示”，查看缩放、呼吸灯、贝塞尔和弹性曲线。
+  点击 0%、50%、100% 可停在对应关键帧。点击“继续”或“重播”恢复播放。
+  电台、动画演示、行前清单和路线手册使用本地演示数据。关闭菜单后恢复初始状态。
+  这四个页面均可离线使用，不会实际收发音频、修改物品或存档。
+
+远程路书（可选）
+  进入仓库的 tools\remote 目录，或解压 DZWebView-Remote.zip 并进入包含 serve.py 的目录，使用 Python 3.10 或更高版本执行以下命令。
+  python -m pip install -r requirements.txt
+  python -B serve.py
+  在同一台电脑的电台页面点击“远程路书”。服务监听 127.0.0.1:18647，退出服务按 Ctrl+C。
+  改用 python -B serve.py --delay 2 可观察自动骨架屏。更多说明见后端包 REMOTE.md。
+
+每日签到（可选）
+  专服和客户端都要加载 DZWebView.pbo 和 DailyCheckIn.pbo。核心只加载一次。
+  两个文件分别位于 runtime\@DZWebView\Addons 和 runtime\@DailyCheckIn\Addons。
+  单独构建的 DailyCheckIn.zip 已包含这两个文件。签到和路书复用同一资源服务。
+  在客户端按左 Alt + J。成功领取会实际发放物品并保存记录。配置见 source\DailyCheckIn\README.md。
+  正式站点请把专服 $profile:DailyCheckIn\settings.json 的 PageURL 改成玩家能访问的可信地址。
+
+接入自己的 Mod
+  只需加载 Addons\DZWebView.pbo。将 "DZWebView" 加入自己的 CfgPatches.requiredAddons[]。
+  Addons\DZWebViewDemo.pbo 提供演示菜单和按键，可按需移出 Addons 目录。
+  页面使用 UTF-8 的 HTML 和 CSS，交互回调用 Enforce Script 注册。接入示例见源码包 README.md。
+
+本包未签名。联机部署前请按服务器实际配置签名并验证。

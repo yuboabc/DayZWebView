@@ -1,0 +1,17 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --paper: #f1ebdc;
+  --ink: #142829;
+  --pale: #a7bab3;
+  --gold: #ffca79;
+  --edge: #385354;
+  --lookout: url("../images/lookout_co.paa");
+}
+body { font-size: 18px; color: var(--paper); line-height: 1.5; }
+button { display: block; font-weight: 700; color: var(--paper); font-size: 18px; border: 0; border-radius: 8px; }
+button, .sheet { transition: background-color 140ms ease-out, color 140ms ease-out; }
+.hero {
+  height: 160px;
+  background-size: cover;
+  background-position: center;
+}

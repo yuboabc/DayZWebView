@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <title>野外电台</title>
+    <link rel="stylesheet" href="radio.css">
+    <style>
+      .dial .peak { background: var(--accent); }
+      #signal { width: 70%; }
+    </style>
+  </head>
+  <body>
+    <main id="radio">
+      <header class="row top">
+        <div class="row identity">
+          <img class="brand" src="set:dayz_gui image:walkie_talkie">
+          <h1>野外电台</h1>
+          <span class="caps">FIELD RADIO</span>
+        </div>
+        <div class="row">
+          <button id="openRoute" class="open-route" data-action="route">路线手册</button>
+          <button id="openGuide" class="open-guide" data-action="guide">行前清单</button>
+          <button id="close" class="close" onclick="close()">关闭</button>
+        </div>
+      </header>
+
+      <div class="work">
+        <aside>
+          <div class="row list-title">
+            <h2>频道列表</h2>
+            <span class="count">{{matches}} / {{total}}</span>
+          </div>
+          <div class="row search">
+            <input id="query" oninput="search" placeholder="搜索频道或频率">
+            <button id="clear" data-action="clear" disabled>清空</button>
+          </div>
+          <div class="row tabs">
+            <button id="all" class="filter selected" onclick="filter('all')">全部</button>
+            <button id="saved" class="filter" onclick="filter('saved')">收藏 ({{pins}})</button>
+          </div>
+          <template id="station-row">
+            <button id="station$index" class="station" data-action="tune" data-value="$index">
+              <div class="row">
+                <strong>{{station.$index.name}}</strong>
+                <img id="pin$index" class="pin" src="set:dayz_gui image:icon_favourite_on" hidden>
+              </div>
+              <span class="frequency">{{station.$index.freq}} MHz</span>
+            </button>
+          </template>
+          <div id="stations"></div>
+          <p id="empty" hidden>没有匹配的频道。可以清空搜索或切换到全部频道。</p>
+        </aside>
+
+        <article id="detail">
+          <section class="dial">
+            <div class="row">
+              <span class="caps">CH  {{number}}</span>
+              <div class="row reception">
+                <span class="dot" id="statusLight"></span>
+                <span>信号 {{strength}}%</span>
+              </div>
+            </div>
+            <div class="row readout">
+              <strong>{{frequency}}</strong>
+              <span>MHz</span>
+            </div>
+            <div class="wave">
+                <i style="height:16%"></i>
+                <i style="height:25%"></i>
+                <i style="height:35%"></i>
+                <i style="height:24%"></i>
+                <i style="height:42%"></i>
+                <i style="height:65%"></i>
+                <i style="height:49%"></i>
+                <i style="height:34%"></i>
+                <i style="height:52%"></i>
+                <i style="height:79%"></i>
+                <i style="height:41%"></i>
+                <i style="height:28%"></i>
+                <i class="peak" style="height:15%"></i>
+                <i class="peak" style="height:22%"></i>
+                <i class="peak" style="height:35%"></i>
+                <i class="peak" style="height:48%"></i>
+                <i class="peak" style="height:75%"></i>
+                <i class="peak" style="height:100%"></i>
+                <i class="peak" style="height:76%"></i>
+                <i class="peak" style="height:44%"></i>
+                <i class="peak" style="height:60%"></i>
+                <i class="peak" style="height:78%"></i>
+                <i class="peak" style="height:46%"></i>
+                <i style="height:20%"></i>
+                <i style="height:14%"></i>
+                <i style="height:32%"></i>
+                <i style="height:49%"></i>
+                <i style="height:25%"></i>
+                <i style="height:40%"></i>
+                <i style="height:64%"></i>
+                <i style="height:53%"></i>
+                <i style="height:26%"></i>
+                <i style="height:18%"></i>
+                <i style="height:33%"></i>
+                <i style="height:14%"></i>
+            </div>
+            <div class="track">
+              <div id="signal"></div>
+              <div id="needle"></div>
+            </div>
+            <div class="row scale">
+              <span>0</span><span>25</span><span>50</span><span>75</span><span>100</span>
+            </div>
+          </section>
+
+          <section class="message">
+            <div class="row">
+              <h2>{{name}}</h2>
+              <span class="time">{{time}}</span>
+            </div>
+            <p class="location">发信地 <strong>{{location}}</strong></p>
+            <p class="transcript">{{message}}</p>
+          </section>
+
+          <div class="row controls">
+            <button id="favorite" class="primary" data-action="favorite">{{favorite}}</button>
+            <button id="next" data-action="next">下一频道</button>
+          </div>
+        </article>
+      </div>
+
+      <footer class="row">
+        <span>{{hint}}</span>
+        <div class="row extras">
+          <button id="open-remote" data-action="expedition">远程路书</button>
+          <button id="openMotion" data-action="motion">动画演示</button>
+        </div>
+      </footer>
+    </main>
+  </body>
+</html>

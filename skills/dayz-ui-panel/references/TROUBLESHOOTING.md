@@ -1,0 +1,57 @@
+# 排错与开发边界
+
+## 页面没有出现时
+
+先区分脚本编译、资源加载、标记解析和画面输出四个阶段。脚本编译错误发生在创建 WebView 之前。`GetLastError()` 只能报告组件实际记录的错误。载入失败时应立刻打印错误，避免下一次调用清掉信息。
+
+```cpp
+if (!m_WebView.LoadFile("FieldPanel/gui/pages/duty/index.html"))
+{
+    Print("[FieldPanel] " + m_WebView.GetLastError());
+    return;
+}
+m_WebView.Refresh();
+float width, height;
+m_WebView.GetRoot().GetScreenSize(width, height);
+Print(string.Format("[FieldPanel] viewport %1 x %2", width, height));
+```
+
+| 症状或原始错误片段 | 常见原因及操作 |
+| --- | --- |
+| `Can't compile "Game" script module` | 看第一条带路径和行号的 SCRIPT 错误。核心在 3_Game，菜单在 5_Mission。确认仅加载一份核心、依赖顺序正确，Enforce 代码未混入 JavaScript 语法 |
+| `Cannot read` | 检查 PBO 前缀与虚拟路径，确认打包器保留 .html 和 .css 文件。若报错路径指向样式表，检查 href 是否从页面目录算起 |
+| `HTML line ... Unexpected`、`Missing </...>`、`Unclosed` | 按行找多余闭标签、未闭合属性引号和嵌套错误。文本中的小于号写为实体。style、template 和 title 精确写小写结束标签 |
+| `Duplicate id`、`Missing or duplicate template id` | 保证文档 ID 和模板名均唯一。循环项的 ID、label 的 for 都应包含 `$index`。追加片段不能复用旧节点的 ID |
+| `Malformed {{key}} binding` | 键为空或缺少结束花括号。显示空白但没报错时，检查 `SetData` 是否拼出了相同的完整键 |
+| `Expected a named action with at most one string argument` | 优先改用 data-action 和 data-value。onclick 仅接受动作名、空括号或单个字符串实参 |
+| `Page resources must be declared outside the fragment` | 把 style、template 等资源放回主页面。只替换容器的内容 |
+| `Expected a container`、`Invalid repeat count or template` | 先完成页面加载，再按裸 ID 查容器和模板。检查 count 非负，容器不能是 input、img、br、hr |
+| `Stylesheet links require LoadFile` | 字符串页面使用内嵌样式。LoadFile 接受本地样式表，LoadURL 接受同源样式表 |
+| `CSS: Invalid selector`、`CSS: Unsupported rule` | 移除未实现的伪类、浏览器专用 at 规则、普通 CSS 嵌套。一个无效分组可以导致整份页面解析失败 |
+| `CSS: Invalid declaration`、`Missing value for` | 每条声明写完属性和值，检查括号、引号与花括号。SetStyle 只传声明列表，SetStyleProperty 仅传一条属性 |
+| `Invalid or undeclared image`、`Cannot load image` | 检查 PAA 或图集是否存在。远程页支持 set: 图集和同源图片，动态换图需要在加载阶段预先声明对应资源 |
+| `REST timeout`、`REST error`、`Empty HTTP response` | 先分清 LoadURL 的立即失败和异步失败。完成回调读取 reason。换页或主动取消后原回调不会继续执行 |
+| 加载停在骨架屏，或刷新仍为旧内容 | 查看 `IsLoading()`、完成回调的 `reason` 和访问日志。HTML、样式表、JSON、图片全部就绪后才会切换 |
+| `Invalid texture transport` 或图片请求 404 | 确认图片路径依据对应 HTML 或 CSS 的目录解析，并且服务器提供 `.dzw.json` 响应，详见 [远程页面](REMOTE.md) |
+| `Invalid step` | 按从 0 开始的步骤序号核对 op、目标 ID、开关值和 emit 位置 |
+| 加载成功但看不到页面 | 检查菜单内持有的 ref、宿主实际宽高、视口和祖先可见性、hidden、display、关闭的 details、opacity 和 scale。页面解析成功不保证外层菜单可见 |
+| 上一页还在 | 解析失败会保留旧页面。记录新页面加载的返回值。换页时重新执行 Repeat，并恢复需要的输入状态 |
+
+## 内容和交互异常时
+
+| 现象 | 优先检查 |
+| --- | --- |
+| 能查到 ID，GetWidgetById 却为空 | QueryIDs 查询文档。先检查是否隐藏，展开外层 details，再用 ScrollIntoView。普通更新后需要立即测量时调用 Refresh，避免缓存旧页面 Widget |
+| 按钮没有响应 | HTML 动作名和 RegisterAction 的字符串应完全相同。确认回调对象仍存活、没有被同名注册覆盖。检查 disabled、pointer-events、遮挡和视图显示状态。Click 返回 true 也可能是禁用节点消费了激活 |
+| 提交按钮点击后没进 onsubmit | 在 form 上注册 onsubmit，按钮写 type=submit 且移除显式 click。普通按钮加 type=button。GetFormValues 需要 input 的 name，按表单 ID 和 name 查 |
+| 选中样式和数据不一致 | `[checked]` 读初始标记，`:checked` 读当前状态。API 赋值不自动触发 change，控制器要同步更新派生数据 |
+| 中文不显示、底部被裁或省略失效 | 检查 UTF-8 和字体资源。避免写死小于文字行高、内边距、边框总和的高度。逐层核对 overflow 和可用宽度。单行省略同时需要 nowrap、裁剪和 text-overflow |
+| 圆角图片露出直角 | 父级不会把整棵子树裁成圆角。给贴边的本地 img 对应圆角，或加内边距。图集不能按本地图片那样切条 |
+| 动效不动或反复跳回开头 | 核对动画名、有效时长、选择器、目标是否能插值。只在状态改变时更新类，避免每帧重建元素。检查视口是否隐藏。重播时先移除动画名并同步刷新一次 |
+| 浏览器预览正常，DayZ 没有效果 | 先查 CSS 支持表和路径规则。浏览器不会运行 Enforce 逻辑，组件也不会执行浏览器脚本。中文字体、控件尺寸、混排、透明叠加和裁剪可能存在差异 |
+
+## 范围与诊断约定
+
+开发时优先选择本地可信模板，玩家输入作为文字或控件值传入。界面展示和点击不能替代服务端对物资、金钱或权限的判断。没有浏览器开发者工具、JavaScript 注入、Cookie 管理 API、任意网页导航、视频、iframe、WebGL 或任意图床原图解码接口。
+
+如开发者要求进行游戏诊断，客户端分辨率统一为 **1920×1080**，用游戏内 `GetScreenSize()` 区分实际客户端尺寸和宿主控件尺寸。响应式检查仅调整宿主。使用离线任务、游戏日志、窗口内录与截图。SDK 中的 `tools/diagnostic` 服务于原演示和组件诊断，不会自动加载 FieldPanel 示例。具体已覆盖和未覆盖的项目见 SDK 根 README。

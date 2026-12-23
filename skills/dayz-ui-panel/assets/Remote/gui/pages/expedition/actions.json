@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "data": {
+    "ui.route": "沿岸小径",
+    "ui.code": "01   /   COAST",
+    "ui.distance": "4.6 km",
+    "ui.time": "步行约 65 分钟",
+    "ui.summary": "从海边小镇出发，沿铁路线向西，在渔港补给。",
+    "ui.message": "确认前可以随时切换路线。"
+  },
+  "actions": [
+    {
+      "name": "chooseNorth",
+      "steps": [
+        { "op": "data", "key": "ui.route", "value": "$argument" },
+        { "op": "data", "key": "ui.code", "value": "02   /   RIDGE" },
+        { "op": "data", "key": "ui.distance", "value": "8.2 km" },
+        { "op": "data", "key": "ui.time", "value": "步行约 2 小时" },
+        { "op": "data", "key": "ui.summary", "value": "穿过松林，沿山脊抵达瞭望塔。坡陡，记得备水。" },
+        { "op": "data", "key": "ui.message", "value": "确认前可以随时切换路线。" },
+        { "op": "image", "id": "badge", "value": "images/summit.webp" },
+        { "op": "class", "id": "plan", "key": "north", "value": "true" },
+        { "op": "class", "id": "north", "key": "active", "value": "true" },
+        { "op": "class", "id": "coast", "key": "active", "value": "false" },
+        { "op": "disabled", "id": "confirm", "value": "false" },
+        { "op": "text", "id": "confirm", "value": "确认路线" }
+      ]
+    },
+    {
+      "name": "chooseCoast",
+      "steps": [
+        { "op": "data", "key": "ui.route", "value": "$argument" },
+        { "op": "data", "key": "ui.code", "value": "01   /   COAST" },
+        { "op": "data", "key": "ui.distance", "value": "4.6 km" },
+        { "op": "data", "key": "ui.time", "value": "步行约 65 分钟" },
+        { "op": "data", "key": "ui.summary", "value": "从海边小镇出发，沿铁路线向西，在渔港补给。" },
+        { "op": "data", "key": "ui.message", "value": "确认前可以随时切换路线。" },
+        { "op": "image", "id": "badge", "value": "../../shared/images/compass.png" },
+        { "op": "class", "id": "plan", "key": "north", "value": "false" },
+        { "op": "class", "id": "north", "key": "active", "value": "false" },
+        { "op": "class", "id": "coast", "key": "active", "value": "true" },
+        { "op": "disabled", "id": "confirm", "value": "false" },
+        { "op": "text", "id": "confirm", "value": "确认路线" }
+      ]
+    },
+    {
+      "name": "nightMode",
+      "steps": [
+        { "op": "class", "id": "plan", "key": "night", "value": "$checked" },
+        { "op": "visible", "id": "warning", "value": "$checked" },
+        { "op": "data", "key": "ui.message", "value": "已切换至夜间行程。", "when": "checked" },
+        { "op": "data", "key": "ui.message", "value": "已恢复日间行程。", "when": "unchecked" }
+      ]
+    },
+    {
+      "name": "savePlan",
+      "steps": [
+        { "op": "data", "key": "ui.message", "value": "路线已确认，出发前请检查装备。" },
+        { "op": "text", "id": "confirm", "value": "已确认" },
+        { "op": "disabled", "id": "confirm", "value": "true" },
+        { "op": "emit", "key": "acceptRoute" }
+      ]
+    }
+  ]
+}

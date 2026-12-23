@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <title>北山环线 · 路线手册</title>
+    <link rel="stylesheet" href="route.css">
+  </head>
+  <body>
+    <main id="atlas">
+      <section class="cartography">
+        <img class="map" src="north.png" data-dayz-src="north_co.paa" alt="从林场入口出发，经过北山瞭望塔和石桥，再回到林场的步道示意图">
+        <img class="compass" src="compass.png" data-dayz-src="compass_ca.paa" alt="北">
+        <div class="caption">
+          <div class="series">TRAIL GUIDE / 03</div>
+          <h1>北山环线</h1>
+          <p>全程 6.4 公里 · 累计爬升 280 米</p>
+        </div>
+        <button type="button" id="point0" class="pin current" data-action="stop" data-value="0" aria-label="林场入口" aria-pressed="true">A</button>
+        <button type="button" id="point1" class="pin" data-action="stop" data-value="1" aria-label="北山瞭望塔" aria-pressed="false">B</button>
+        <button type="button" id="point2" class="pin" data-action="stop" data-value="2" aria-label="溪谷石桥" aria-pressed="false">C</button>
+        <div class="legend">环线步道</div>
+        <div class="scale">500 m</div>
+      </section>
+      <section id="notes">
+        <header>
+          <div class="chapter">路线手册</div>
+          <nav>
+            <button type="button" id="packLink" data-action="guide">行前清单</button>
+            <button type="button" id="radioBack" data-action="radio">返回电台</button>
+            <button type="button" id="close" data-action="close">关闭</button>
+          </nav>
+        </header>
+        <section id="pages">
+          <h2>沿途站点</h2>
+          <table>
+            <thead>
+              <tr><th>位置</th><th>累计里程</th><th>预计到达</th></tr>
+            </thead>
+            <tbody>
+              <tr id="stop0" class="current" data-action="stop" data-value="0"><td><b>A</b> 林场入口</td><td>0.0 km</td><td>07:00</td></tr>
+              <tr id="stop1" data-action="stop" data-value="1"><td><b>B</b> 北山瞭望塔</td><td>2.6 km</td><td>08:05</td></tr>
+              <tr id="stop2" data-action="stop" data-value="2"><td><b>C</b> 溪谷石桥</td><td>4.8 km</td><td>08:50</td></tr>
+            </tbody>
+          </table>
+          <h2 class="directions">分段路书</h2>
+          <details id="leg0" name="trail" ontoggle="leg" data-value="0" open>
+            <summary id="step0">林场入口至瞭望塔</summary>
+            <ol>
+              <li>从木屋右侧的小径上山，沿橙色路标前进。</li>
+              <li>经过湖西的岔路后，向东北走到山脊。</li>
+            </ol>
+          </details>
+          <details id="leg1" name="trail" ontoggle="leg" data-value="1">
+            <summary id="step1">瞭望塔至溪谷石桥</summary>
+            <ol start="3">
+              <li>从塔下向东出发，在林道尽头转入下坡小路。</li>
+              <li>沿溪流走到石桥，雨后留意湿滑的石阶。</li>
+            </ol>
+          </details>
+          <details id="leg2" name="trail" ontoggle="leg" data-value="2">
+            <summary id="step2">从石桥返回林场</summary>
+            <ol start="5">
+              <li>过桥后沿南岸向西，绕过小片松林。</li>
+              <li>走过最后一座木桥，回到林场入口。</li>
+            </ol>
+          </details>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>

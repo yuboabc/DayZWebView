@@ -1,0 +1,106 @@
+# HTML、数据和页面资源
+
+## 从哪种页面开始
+
+| 入口 | 可用样式 | 图片与路径 | 完成通知 |
+| --- | --- | --- | --- |
+| `LoadFile("FieldPanel/gui/pages/duty/index.html")` | 同目录或其他本地路径的 `<link rel="stylesheet" href="style.css">`、style 块、行内样式 | HTML 相对页面目录，独立 CSS 中的 url 相对该 CSS 文件 | 同步 bool |
+| `LoadHTML(html, css)` | 先解析传入的 CSS，再读取页面 style 块，支持行内样式 | 没有页面目录，建议 `/FieldPanel/gui/pages/duty/images/map_co.paa` 或图集 | 同步 bool |
+| `LoadURL(url)` | 内嵌样式、行内样式和同源外部 CSS | 同源图片、图集、交互配置，详见 [远程页面](REMOTE.md) | 受理结果为 bool，加载结果用 ScriptInvoker |
+| `SetInnerHTML`、`AppendHTML`、`Repeat` | 复用页面规则，可带行内 style | 沿用页面目录和远程限制 | 同步 bool，绘制延后合并 |
+
+用 UTF-8 保存 HTML、CSS 和含中文的脚本。文件读取会去掉开头的 UTF-8 BOM。可直接写一个或多个顶层元素。`<!doctype html>` 和 `<!-- 注释 -->` 可用。没有自动补齐 html、body、tbody 或可选结束标签的过程。用小写标签与关键字、加引号的属性值和严格的嵌套顺序。除空元素外显式闭合。尤其为 style、title、template 精确写出小写结束标记。
+
+## 标签速查
+
+| 标签 | 真实行为与默认值 |
+| --- | --- |
+| `html body main section article header footer nav aside div p` | 普通块级容器。不自动增加浏览器 body 边距和段间距。其他普通陌生标签也可能显示为块容器，但没有该标签的浏览器功能 |
+| `head title meta` | head 默认隐藏。title 内容和 meta 略过，不会更改窗口标题。meta 无需闭合 |
+| `style link template` | 解析资源，不生成可查询的显示节点。link 无需闭合，支持 `rel="stylesheet"`。远程页还可用 `rel="dz-actions"` 和 `rel="preload" as="image"`。template 需唯一 ID，内容在 Repeat 时展开 |
+| `h1 h2 h3 h4 h5 h6` | 默认粗体，依次为 2、1.8、1.6、1.4、1.2、1 倍父级字号 |
+| `span code small strong b em i mark u ins s del` | 行内文本。small 默认 0.84em。strong/b 加粗，em/i 斜体，mark 黄底黑字，u/ins 下划线，s/del 删除线。code 不会加载等宽字体 |
+| `pre blockquote br hr` | pre 保留换行和空格，默认不自动折行。blockquote 左右各留 2em。br 换行，hr 默认高 1px。br 和 hr 无需闭合 |
+| `img` | 行内图片，无需闭合。需有效 src 或 data-dayz-src。默认白色乘色，可声明 width、height。alt 可留给浏览器预览，游戏没有自动替代文本渲染 |
+| `a` | `href="#job0"` 滚到本页目标，`href="#"` 回根页面顶部。其他地址不会自动打开浏览器或请求页面。跨页用命名动作 |
+| `ul ol li` | 列表符号、序号。ol 的 start 指定起始整数，li 的 value 改变本项和后续序号。默认 ul 左留 1.5em，ol 左留 2em |
+| `table caption thead tbody tfoot tr th td` | 表格及行组。th 默认居中、粗体。单元格支持 colspan，默认垂直居中。无 rowspan。显式写出希望选择器匹配的行组 |
+| `button` | 默认 inline-block，文字居中。表单内省略 type 会尝试提交。使用 `type="button"`、`type="submit"`、`type="reset"` 明确行为 |
+| `form label input` | 单行原生编辑框、隐藏字段、复选框和单选框。input 无需闭合。label 支持 for 或包含首个 input。缺省普通按钮和输入内边距为上下 7px、左右 12px，勾选控件为 18×18px |
+| `details summary` | 收起时显示 summary。将 summary 作为首个直接子元素。open 决定初始展开，非空同名项在展开时互斥，ontoggle 放在 details 上 |
+| `script` | 解析直接失败。禁止脚本函数体。其他未实现的表单、媒体和嵌入标签也不能提供浏览器能力 |
+
+命名实体支持 `amp lt gt quot apos nbsp copy reg hellip mdash ndash middot bull times deg laquo raquo larr rarr`，写作 `&amp;` 等。数字实体支持 `&#20013;`、`&#x4e2d;`。未知实体保留原文。文字中的小于号写 `&lt;`。文字与属性均解码实体，动态写入的字符串按自己的 API 语义处理。
+
+## 属性如何选择
+
+| 用途 | 标记 | 运行中更新 |
+| --- | --- | --- |
+| 节点定位 | `id`、`class` | ID 固定且全页唯一，不能与模板名冲突。`SetClass` 改一个类，`SetAttribute` 改整组类 |
+| 尺寸和外观 | `width height style hidden disabled` | width 和 height 作为初始样式。用 `SetStyleProperty`、`SetStyle`、`SetVisible`、`SetDisabled` 操作 |
+| 业务标识 | `data-* aria-* title` | 一般可用 `SetAttribute` 更新，可作为选择器或 `attr()` 来源。title 和 aria-* 不会自动创建提示框或读屏行为 |
+| 动作 | `data-action data-value onclick oninput onchange onfocus onblur onsubmit ontoggle` | 名字固定。用 `RegisterAction` 更换处理器。`SetAttribute(id, "data-value", value)` 改变 e.Argument |
+| 控件 | `type name value checked readonly placeholder maxlength tabindex for open` | 通过 `SetValue`、`SetChecked`、`SetOpen` 更新当前状态。其他结构属性需要重建对应片段 |
+| 资源和导航 | `src data-dayz-src href rel as` | 可换 img 的 src 或 data-dayz-src。链接目标需要替换对应节点或改用命名动作 |
+| 列表和表格 | `start value colspan` | 仅按对应标签的规则解释，改变结构时重建片段 |
+
+布尔属性由**是否存在**判断，`disabled="false"` 仍会禁用，`checked="0"` 仍会选中。初始关闭请省略该属性。`GetAttribute` 读不到当前输入值、当前勾选状态与计算后的 CSS。用 `GetValue`、`IsChecked`、`IsOpen` 读取交互状态。检查空值属性是否存在时，可以按 `QueryIDs("#send[disabled]")` 获得快照。
+
+## 替换文字、渲染列表与更新一行
+
+```html
+<template id="job-row">
+  <button type="button" id="job$index" data-action="choose" data-value="$index">
+    <strong>{{job.$index.title}}</strong>
+    <span>{{job.$index.state}}</span>
+  </button>
+</template>
+<section id="jobs"></section>
+<p id="hint"></p>
+```
+
+```cpp
+m_WebView.RegisterAction("choose", ScriptCaller.Create(OnChoose));
+m_WebView.SetData("job.0.title", "补充水源");
+m_WebView.SetData("job.0.state", "待办");
+m_WebView.SetData("job.1.title", "检查电台");
+m_WebView.SetData("job.1.state", "待办");
+if (!m_WebView.Repeat("jobs", "job-row", 2))
+    Print(m_WebView.GetLastError());
+```
+
+在同一个控制器中添加回调。这里只更新一行，无需再次创建列表。
+
+```cpp
+void OnChoose(DZWebEvent e)
+{
+    m_WebView.SetData("job." + e.Argument + ".state", "已完成");
+    m_WebView.SetClass(e.Id, "done", true);
+    m_WebView.SetText("hint", "已登记");
+}
+```
+
+1. `Repeat` 仅替换模板源码中的 `$index`。第一次迭代产出 `job0`、`data-value="0"` 和 `{{job.0.state}}`。模板内每个需要重复的 ID 都要加索引。重复显示到两个容器时，两个容器中的 ID 仍须互异。
+2. `{{job.0.state}}` 使用完整字符串作为键。去掉键两端空白，不求值，不访问对象成员，不支持条件、循环和过滤器。空键及缺少 `}}` 会报错。没有绑定值时显示空串。
+3. 绑定只作用于文本。`src="{{icon}}"` 或 `class="{{state}}"` 不会插值。更新图片用 `SetAttribute`，切换状态用 `SetClass`。普通无绑定叶子用 `SetText`。不要把玩家昵称等文本拼进 HTML。
+4. `SetInnerHTML`、`AppendHTML` 需要已存在的容器，排除 input、img、br、hr。片段不能声明 head、style、link、template 或 script。先解析、检查 ID，再改旧树。替换会丢弃原子树的焦点和输入状态。需要保留时先存入控制器。
+5. 同一个实例换页仍保留键值。可用 `SetData(key, "")` 清空显示内容。跨玩家或会话需要隔离数据时销毁旧实例。
+
+## 本地图像与路径
+
+```html
+<img id="map" src="images/map.png" data-dayz-src="images/map_co.paa"
+     width="320" height="160" alt="北岸地图">
+```
+
+```css
+#map { object-fit: cover; object-position: center; border-radius: 12px; }
+```
+
+```cpp
+m_WebView.SetAttribute("map", "data-dayz-src", "/FieldPanel/gui/pages/duty/images/east_co.paa");
+```
+
+- 游戏优先使用存在的 `data-dayz-src`，即使同时提供 src。写入 src 会移除这个覆盖。浏览器可用 PNG，游戏包带 PAA，图集使用 `set:图集名 image:图名` 并替换成已经存在的 DayZ 资源。
+- 支持相对目录 `./`、`../`。前导 `/` 在本地从虚拟根起算，在远程页从站点根起算。已用 `LoadFile("FieldPanel/gui/pages/duty/index.html")` 加载时，`src="images/map_co.paa"` 指向 `FieldPanel/gui/pages/duty/images/map_co.paa`。不要在同一相对路径里再加一次 PBO 前缀。
+- 路径通过解析不保证贴图存在。图片变暗时检查 img 的 color，裁切时检查 object-fit、宽高和父级 overflow。远程图需要后端提供同源的 `.dzw.json` 纹理响应。组件不直接解码浏览器图片、data URI 或 SVG。

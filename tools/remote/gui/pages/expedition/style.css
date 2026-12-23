@@ -1,0 +1,51 @@
+body { padding-top: max(0px, calc((100vh - 744px) / 2)); }
+.plan {
+  width: 100%; max-width: 1120px; margin: 0 auto;
+  background: #122527; border-radius: 20px; border: 1px solid #456363;
+}
+.hero { background-image: var(--lookout); height: 280px; border-radius: 19px 19px 0 0; padding: 66px 48px 0; }
+.tools { position: absolute; top: -42px; right: -23px; gap: 8px; }
+.tools button { font-size: 15px; height: 38px; padding: 0 16px; color: #fff5db; background: #0d1f21cf; border: 1px solid #70847d; }
+.tools button:hover { background: #28484a; }
+.tools, .eyebrow, .region, .nav, .choices, .sheet, .bottom, label {
+  display: flex; align-items: center;
+}
+.eyebrow { gap: 12px; color: var(--gold); font-size: 15px; font-weight: bold; letter-spacing: 3px; }
+.eyebrow i { display: block; width: 30px; height: 3px; background: var(--gold); }
+h1 { font-size: 57px; line-height: 1.55; font-weight: 700; }
+.region { color: #c3d8d0; gap: 12px; }
+.body { padding: 34px 46px 38px; }
+.nav, .bottom { justify-content: space-between; gap: 12px; }
+h2 { font-size: 25px; }
+.choices { gap: 4px; padding: 5px; border-radius: 11px; background: #081c1e; }
+.choice { height: 45px; padding: 0 28px; color: var(--pale); background: transparent; }
+.choice:hover { background: #264143; color: white; }
+.choice.active { color: var(--paper); background: #345253; }
+.sheet { background: #1d3638; padding: 28px; margin: 24px 0; gap: 28px; border-radius: 12px; border: 1px solid var(--edge); }
+.icon { display: block; width: 102px; height: 102px; object-fit: contain; }
+.summary { flex: 1; }
+.code { display: block; font-size: 14px; letter-spacing: 2px; font-weight: bold; color: var(--gold); }
+h3 { font-size: 32px; margin: 2px 0; }
+.summary p { font-size: 17px; color: #cedbd4; }
+.distance { width: 170px; text-align: center; border-left: 1px solid #476262; padding-left: 20px; }
+.distance strong { display: block; color: var(--gold); font-size: 32px; }
+.distance span { display: block; font-size: 16px; color: var(--pale); }
+label { gap: 12px; font-size: 18px; }
+input { width: 22px; height: 22px; accent-color: #3c8379; }
+#status { font-size: 16px; color: var(--pale); margin-top: 6px; }
+.confirm { background: var(--gold); color: var(--ink); width: 205px; height: 58px; font-size: 20px; }
+.confirm:hover { background: #ffdfab; }
+.confirm:disabled { background: #33504f; color: #b5ddd0; }
+.north .hero { background-image: url("./images/ridge.jpg"); }
+.north .sheet { border-color: #887650; background: #293b36; }
+.note { padding: 9px 16px; border-radius: 8px; margin-top: 18px; background: #3e392a; color: #f9d38b; font-size: 16px; }
+.night #status { color: var(--gold); }
+@media (max-width: 920px) {
+  .body { padding: 20px; }
+  .hero { height: 210px; padding: 30px; }
+  .tools { top: -16px; right: -14px; }
+  .distance { width: 130px; }
+  .icon { width: 72px; height: 72px; }
+  .sheet { padding: 18px; gap: 16px; }
+  .choice { padding: 0 14px; }
+}

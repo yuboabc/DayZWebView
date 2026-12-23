@@ -1,0 +1,14 @@
+ImageWidgetClass DZWebImage {
+ ignorepointer 1
+ position 0 0
+ size 1 1
+ hexactpos 1
+ vexactpos 1
+ hexactsize 1
+ vexactsize 1
+ mode blend
+ "src alpha" 1
+ "clamp mode" clamp
+ "stretch mode" stretch_w_h
+ filter 1
+}

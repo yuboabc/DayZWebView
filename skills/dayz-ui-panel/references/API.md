@@ -1,0 +1,436 @@
+# DZWebView 脚本 API
+
+适用范围为核心包 `DZWebView` 的 `3_Game` 模块。入口在 `source/DZWebView/Scripts/3_Game/DZWebView.c`。本章覆盖 47 个业务方法、构造和析构。末尾另列 12 个由引擎或组件自身调度的入口。
+
+以下每个代码块是独立用法，`view` 代表宿主保存的实例。按 ID 查找时写 `"send"`，只有 `QueryIDs` 使用 `"#send"` 这样的选择器。方法名、ID、模板名、动作名和绑定键区分大小写。数组结果先赋给局部变量再遍历。带默认值的尾部参数可以省略。
+
+- 成功换页保留视图、宿主数据、动作与 URL 订阅，带远程配置的页面会重新初始化 `ui.*` 数据，重建节点、输入状态、焦点和滚动位置。所有新加载先解除上一个请求，即使新加载失败也是如此。解析失败保留当前页面。
+- 普通修改立即更新节点数据，视觉变化合并到下一次 GUI 队列处理。测量前需要同步时调用 `Refresh()`。若目标是窗口化列表项，先滚入视口再访问原生控件。
+- `DZWebEvent` 处理器形如 `void OnSave(DZWebEvent e)`。五个字符串字段为 `Type`、`Action`、`Id`、`Value`、`Argument`，另有布尔字段 `Checked`。URL 回调单独使用 `void OnPageLoaded(bool success, string reason)`。
+
+## 宿主与生命周期
+
+### `void DZWebView(Widget parent)`
+
+在已有、尺寸非零的 Widget 下创建视口，注册 GUI 更新。用成员 ref 持有实例和回调对象。构造函数由 new 调用。
+
+```cpp
+ref DZWebView view = new DZWebView(host);
+```
+
+### `void ~DZWebView()`
+
+最后一个强引用释放时自动调用 Destroy。示例是释放引用的写法，勿显式调用析构函数。
+
+```cpp
+view = null;
+```
+
+### `Widget GetRoot()`
+
+取得组件创建的视口，加载页面前也可取。它的父级才是传入的宿主。禁止自行 Unlink 或替换组件的事件处理器。
+
+```cpp
+Widget viewport = view.GetRoot();
+```
+
+### `void Show(bool visible = true)`
+
+隐藏时释放输入焦点、拖动、悬停与按下状态，可能触发 change、blur。Show() 重新显示并刷新。同一页、数据和动作继续保留。
+
+```cpp
+view.Show(false);
+```
+
+### `void Refresh()`
+
+立即合并并处理待刷新的样式、布局和绘制。没有页面或视口为零时无法绘制。连续赋值后需要立即测量、分隔两次动画状态时才手动调用。
+
+```cpp
+view.Refresh();
+```
+
+### `bool IsAnimating()`
+
+检查远程加载动效和页面活动动画队列，包含过渡、等待和无限循环。暂停或仅保持末帧的动画会退出队列。待刷新的改动需先处理，隐藏视图也可能保留队列。
+
+```cpp
+bool active = view.IsAnimating();
+```
+
+### `void Destroy()`
+
+终止该实例，解绑 GUI 更新、请求和事件，移除视口，清空页面与动作。显式关闭后释放引用，不再复用该实例。
+
+```cpp
+view.Destroy();
+```
+
+## 加载与错误
+
+### `bool LoadFile(string path)`
+
+同步读取 DayZ 虚拟路径的 UTF-8 页面，允许本地样式表。读取或解析失败返回 false，可查 GetLastError。以页面目录为相对路径基准。
+
+```cpp
+bool ok = view.LoadFile("FieldPanel/gui/pages/duty/index.html");
+```
+
+### `bool LoadHTML(string html, string css = "")`
+
+同步解析字符串，先读 css 参数，再读页面内的 style。禁止外部样式表，图片宜用以 / 开头的 PBO 虚拟路径。解析失败返回 false。
+
+```cpp
+bool ok = view.LoadHTML("<p id='info'>就绪</p>", "p { color: #80e9c7; }");
+```
+
+### `string GetLastError()`
+
+读取最近一次保存的错误，成功加载时清空。加载、片段和样式语法错误常写入它，查询未命中和许多参数错误不会写入。应在相关调用失败后立即读取。
+
+```cpp
+string reason = view.GetLastError();
+```
+
+### `ScriptInvoker GetOnURLLoaded()`
+
+返回本视图复用的 ScriptInvoker。在发起请求前订阅一次，回调为 void OnPageLoaded(bool success, string reason)。需要提前退订时对同一对象调用 Remove(OnPageLoaded)。
+
+```cpp
+view.GetOnURLLoaded().Insert(OnPageLoaded);
+```
+
+### `bool LoadURL(string url)`
+
+异步 GET。只接受以小写 http:// 或 https:// 开头且有主机的绝对地址，忽略片段。true 表示已受理，完成结果看回调。立即失败返回 false 并记录错误，不会再触发该次回调。自动显示骨架屏，已有内容时只加顶部加载条。同源样式、动作配置和图片就绪后才切换页面。详见远程页面章节。
+
+```cpp
+bool started = view.LoadURL("https://example.org/panel");
+```
+
+### `bool IsLoading()`
+
+判断当前视图是否仍关联一个请求。完成回调执行前已解除关联。此值不代表网络层是否仍在传输旧请求。
+
+```cpp
+bool waiting = view.IsLoading();
+```
+
+### `void CancelLoad()`
+
+解除当前请求与本视图的关联。被解除的请求不再通知此视图，旧页面保留。不会重置其他 Mod 可能共用的 REST 上下文。
+
+```cpp
+view.CancelLoad();
+```
+
+## 节点、数据与片段
+
+### `array<string> QueryIDs(string selector)`
+
+按文档顺序返回有 ID 的匹配元素，同一元素只返回一次。包括隐藏或尚无 Widget 的节点。无页面、无匹配或选择器编译失败均返回空数组。结果是快照。
+
+```cpp
+array<string> ids = view.QueryIDs("#jobs > button.ready, #more");
+```
+
+### `Widget GetWidgetById(string id)`
+
+返回节点的外层 Frame。ID 不存在、尚未绘制或被窗口化释放时为 null。非空也可能不可见。换页、替换片段和滚动后重新获取。
+
+```cpp
+Widget frame = view.GetWidgetById("jobs");
+```
+
+### `string GetAttribute(string id, string name)`
+
+读取标记属性，属性名转小写。缺少节点、属性或空值都可能返回空串。布尔属性可用属性选择器检查。输入框实时值和选中状态走专用 API。
+
+```cpp
+string tag = view.GetAttribute("send", "data-value");
+```
+
+### `bool SetAttribute(string id, string name, string value)`
+
+可写 class、style、title、data-*（排除 data-action）、aria-*，img 另支持 src 和 data-dayz-src。data-value 同步更新事件 Argument，写 src 会去掉覆盖源。目标、图片路径或属性不接受时返回 false。
+
+```cpp
+view.SetAttribute("send", "data-value", "east");
+```
+
+### `void SetData(string key, string value)`
+
+设置单个字符串键并更新所有关联的文本绑定。宿主数据可在加载前写入，换页仍保留。在带动作配置的远程页面上，写入 `ui.*` 只影响本页。相同值不重复刷新。键不存在时占位符显示空串，值按纯文本使用。
+
+```cpp
+view.SetData("job.0.title", "检查水源");
+```
+
+### `string GetText(string id)`
+
+递归合并真实子树的文本，br 插入换行。伪元素和输入值不计入正文。未命中返回空串。
+
+```cpp
+string label = view.GetText("title");
+```
+
+### `bool SetText(string id, string text)`
+
+直接替换普通文字叶子的文本。找不到目标、有绑定、有子节点、input 或 img 均返回 false。已绑定文本请改用 SetData。
+
+```cpp
+view.SetText("title", "补给登记");
+```
+
+### `bool SetInnerHTML(string id, string html)`
+
+解析成功后替换子树，去掉容器自身的旧文本和绑定，重置其纵向滚动位置。允许复用被替换子树的 ID。传空串清空。无效容器、冲突 ID 或片段错误会返回 false 并保留原内容。
+
+```cpp
+bool ok = view.SetInnerHTML("jobs", "<p id='hint'>暂无任务</p>");
+```
+
+### `bool AppendHTML(string id, string html)`
+
+向容器末尾追加片段，保留原有文本、绑定和子节点。新 ID 必须全局唯一。容器或片段不合法时返回 false，原内容保持不变。
+
+```cpp
+bool ok = view.AppendHTML("jobs", "<p id='next'>待领取</p>");
+```
+
+### `bool Repeat(string id, string templateId, int count)`
+
+把模板中所有 $index 替换为从 0 开始的十进制序号，拼接后调用 SetInnerHTML。0 清空容器。负数、模板不存在或生成片段失败返回 false。
+
+```cpp
+bool ok = view.Repeat("jobs", "job-row", 3);
+```
+
+### `bool RemoveElement(string id)`
+
+从父容器删除节点及全部后代并更新索引，找不到 ID 时返回 false。绑定数据仍在视图中。正在输入的节点被移除时不要依赖 blur 保存数据。
+
+```cpp
+bool removed = view.RemoveElement("job2");
+```
+
+## 状态与样式
+
+### `bool SetClass(string id, string token, bool enabled)`
+
+添加或移除一个类名，保留其他类。目标缺失、空 token 或含空格时返回 false。整组类名用 SetAttribute 写 class。
+
+```cpp
+view.SetClass("job0", "selected", true);
+```
+
+### `bool SetVisible(string id, bool visible)`
+
+切换 hidden 属性。隐藏含焦点的子树时先失焦。显示后仍受祖先、details 和样式约束。找不到目标返回 false。
+
+```cpp
+view.SetVisible("empty", false);
+```
+
+### `bool SetDisabled(string id, bool disabled)`
+
+同步 disabled 属性和节点禁用状态。禁用当前焦点节点时先失焦。目标缺失返回 false。对实际控件逐一设置，容器不提供浏览器 fieldset 语义。
+
+```cpp
+view.SetDisabled("send", true);
+```
+
+### `bool SetStyle(string id, string declarations)`
+
+以声明列表整体替换行内样式，空串清空，省略选择器与花括号。找不到节点或解析失败返回 false。解析成功不能保证渲染器支持每一项。
+
+```cpp
+view.SetStyle("job0", "color: #fff; opacity: .8;");
+```
+
+### `bool SetStyleProperty(string id, string name, string value, bool important = false)`
+
+更新一个行内属性。末参决定 !important。传空字符串移除同名行内声明，仍可能有简写或样式表生效。保留 -- 自定义属性名大小写。找不到目标、名称无效或多条声明返回 false。
+
+```cpp
+view.SetStyleProperty("job0", "border-color", "#80e9c7", true);
+```
+
+## 动作、焦点与折叠
+
+### `void RegisterAction(string name, ScriptCaller callback)`
+
+将当前视图内一个区分大小写的动作名映射到 void OnSave(DZWebEvent e)。同名注册覆盖旧处理器，多个名字可以共享一个 ScriptCaller。已注册的动作优先于远程 JSON 同名动作。
+
+```cpp
+view.RegisterAction("save", ScriptCaller.Create(OnSave));
+```
+
+### `void UnregisterAction(string name)`
+
+删除该视图的指定动作。节点的标记仍保留，后续调用不再分派给原回调。
+
+```cpp
+view.UnregisterAction("save");
+```
+
+### `bool Click(string id)`
+
+刷新待处理布局后激活可见且已创建 Frame 的节点，沿祖先寻找行为。无目标、不可见或未处理可返回 false。禁用节点会消费激活并返回 true，结果不能代表业务成功。
+
+```cpp
+bool handled = view.Click("send");
+```
+
+### `bool Focus(string id)`
+
+尝试将目标滚入视口并设置原生焦点。需要能显示、未禁用、非 readonly 且有实际控件。负 tabindex 仍可直接尝试。结果以原生焦点是否落在该控件为准。
+
+```cpp
+bool focused = view.Focus("alias");
+```
+
+### `string GetFocusId()`
+
+获取视图跟踪的当前焦点 ID。无焦点或焦点节点没有 ID 时返回空串。
+
+```cpp
+string id = view.GetFocusId();
+```
+
+### `void Blur()`
+
+清除当前视图跟踪的焦点。若存在未提交的编辑，先产生 change，再产生 blur。
+
+```cpp
+view.Blur();
+```
+
+### `bool FocusNext(bool reverse = false)`
+
+沿文档顺序循环查找可聚焦控件，true 表示反向。跳过负 tabindex、禁用、只读和不可见目标。没有可用目标时返回 false。
+
+```cpp
+bool moved = view.FocusNext(true);
+```
+
+### `bool IsOpen(string id)`
+
+仅当目标为带 open 属性的 details 时返回 true。
+
+```cpp
+bool expanded = view.IsOpen("help");
+```
+
+### `bool SetOpen(string id, bool expanded)`
+
+静默展开或折叠 details。展开会关闭同文档内非空 name 相同的其他项。目标缺失或类型错误返回 false。不会触发 ontoggle。
+
+```cpp
+view.SetOpen("help", true);
+```
+
+## 输入与表单
+
+### `string GetValue(string id)`
+
+读取节点的当前 Value。输入框和勾选项使用此接口。没有节点返回空串。按钮的 data-value 由事件 Argument 或 GetAttribute 提供。
+
+```cpp
+string name = view.GetValue("alias");
+```
+
+### `bool SetValue(string id, string value)`
+
+写入 input 的当前字符串值并清除待提交编辑标记。目标不是 input 时返回 false。不改变原 value 属性、勾选状态，不自动执行 maxlength 截断或触发 input、change。
+
+```cpp
+view.SetValue("alias", "北岸");
+```
+
+### `bool IsChecked(string id)`
+
+读取当前勾选标志。未找到或未勾选返回 false。查询选择器用 :checked，原 checked 标记不随操作写回。
+
+```cpp
+bool checked = view.IsChecked("kit");
+```
+
+### `bool SetChecked(string id, bool checked)`
+
+静默更新 checkbox 或 radio。选中单选项会取消同一表单归属和同一非空 name 的其他单选项。节点缺失或类型错误返回 false。
+
+```cpp
+view.SetChecked("kit", true);
+```
+
+### `array<string> GetFormValues(string formId, string name)`
+
+按文档顺序收集指定表单中同名 input 的当前值。跳过禁用项和未勾选项，保留 hidden、readonly 和空值。表单无效或没有符合项返回空数组。
+
+```cpp
+array<string> items = view.GetFormValues("pack", "item");
+```
+
+### `bool SubmitForm(string id)`
+
+直接分派 form 的 onsubmit，不自动发 HTTP、不做浏览器校验。表单无效、缺少 onsubmit 或回调不可用返回 false。不要在同一提交回调里递归调用。
+
+```cpp
+bool dispatched = view.SubmitForm("pack");
+```
+
+### `bool ResetForm(string id)`
+
+静默按标记重置普通输入值和勾选项的选中状态，包括禁用输入。勾选项用 SetValue 改过的字符串不会因此还原。目标缺失或不是 form 时返回 false。
+
+```cpp
+bool reset = view.ResetForm("pack");
+```
+
+## 纵向滚动
+
+### `bool ScrollTo(string id, float position)`
+
+按像素设置纵向偏移，空 ID 指根滚动区。受范围限制和吸附影响。无页面、无视觉对象或该节点不是可滚动容器时返回 false。true 可表示已在该位置。
+
+```cpp
+bool accepted = view.ScrollTo("jobs", 120);
+```
+
+### `float GetScrollTop(string id = "")`
+
+返回当前纵向偏移像素，省略参数或传空 ID 读取根滚动区。无页面、无目标和位于顶部时均可能返回 0。
+
+```cpp
+float y = view.GetScrollTop();
+```
+
+### `bool ScrollIntoView(string id, string align = "nearest")`
+
+处理待刷新项，从内到外滚动可滚动祖先。支持 nearest、start、center、end。目标缺失、视口隐藏或路径上存在不可显示节点时返回 false。不会自动展开 details。
+
+```cpp
+bool shown = view.ScrollIntoView("job2", "center");
+```
+
+## 引擎回调和组件内部入口
+
+以下签名也能在类上看到。前两项处理 REST 完成与滚动条拖动，其余由 DayZ 原生事件系统触发。业务层通过 `LoadURL`、滚动 API、动作注册和控件状态方法驱动视图，无需直接传入底层对象或伪造引擎事件。
+
+```cpp
+void FinishRequest(DZWPageRequest request, string error)
+void DragScrollbar(int mouseX, int mouseY, bool dragging)
+override bool OnMouseEnter(Widget w, int x, int y)
+override bool OnMouseLeave(Widget w, Widget enterW, int x, int y)
+override bool OnMouseButtonDown(Widget w, int x, int y, int button)
+override bool OnMouseButtonUp(Widget w, int x, int y, int button)
+override bool OnClick(Widget w, int x, int y, int button)
+override bool OnKeyDown(Widget w, int x, int y, int key)
+override bool OnMouseWheel(Widget w, int x, int y, int wheel)
+override bool OnFocus(Widget w, int x, int y)
+override bool OnFocusLost(Widget w, int x, int y)
+override bool OnChange(Widget w, int x, int y, bool finished)
+```
+
+`GetWebView()` 是演示菜单暴露的访问器。`DZWNode`、`DZWDocument`、`DZWStyle`、`DZWLayout`、`DZWPageRequest` 等属于实现细节。业务层以 `DZWebView` 和 `DZWebEvent` 为接口边界。

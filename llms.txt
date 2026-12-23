@@ -1,0 +1,37 @@
+# DZWebView
+
+> DayZ 的半 WebView。Enforce Script 自行解析 HTML 和 CSS 子集，用原生 Widget 与 Canvas 绘制。支持本地页面和受信任的远程 UI，不执行 JavaScript。下面的路径相对仓库根目录。
+
+## 先读
+
+- [开发文档索引](docs/README.md) 按开发任务选择章节。
+- [接入与提示词](docs/START.md) 宿主 Widget、初始化、动作和清理。
+- [目录与命名规范](docs/PROJECT_STRUCTURE.md) 新建独立页面、公共样式和控制器时遵循此结构。
+- [API 清单](docs/api.json) 通过 methods[].name 精确查询签名、参数、默认值和示例。事件查 event，异步页面查 urlCallback，构造和析构查 lifecycle，跳过 internalHooks。
+- [Enforce Script API](docs/API.md) 方法的行为、失败条件和返回值。
+- [核心源码](source/DZWebView/Scripts/3_Game/DZWebView.c) 判断所用版本实际有哪些接口。
+
+## 按需读取
+
+- [HTML 与数据](docs/HTML.md) 支持的标签、模板、ID、数据绑定、图片。
+- [事件与表单](docs/EVENTS.md) 绑定 ScriptCaller、焦点、切页和生命周期。
+- [CSS](docs/CSS.md) 选择器、布局、排版、滚动和属性限制。
+- [动画](docs/ANIMATION.md) 过渡、缩放、循环、关键帧和缓动。
+- [绘制](docs/RENDERING.md) 渐变、圆角、帧更新和性能。
+- [远程协议](docs/REMOTE.md) LoadURL、自动骨架屏、同源 CSS、.dzw.json、actions.json、emit。
+- [排错](docs/TROUBLESHOOTING.md) 脚本、页面、布局和事件。
+- [诊断范围](docs/DIAGNOSTICS.md) 已有实机记录与未覆盖环境。
+
+## 示例
+
+- [FieldPanel](docs/examples/FieldPanel/) 新建本地菜单优先参考这个示例。
+- [演示控制器](source/DZWebViewDemo/Scripts/5_Mission/DZWRadioMenu.c) 本地界面、远程路书和切页。
+- [本机服务](tools/remote/README.md) 两个远程页面共用的 Python 服务。
+- [签到交互](docs/DAILY_CHECK_IN.md) 远程界面、宿主动作、RPC、专服发奖的关系。
+- [签到配置](source/DailyCheckIn/README.md) PageURL、奖励、资格、月度记录与部署。
+
+## 其他入口
+
+- [单文件手册](DZWebView-AI.md) 适合只能接收附件的 AI。已包含开发章节和 FieldPanel 全部源文件。
+- [Codex 技能](skills/dayz-ui-panel/SKILL.md) 需保留同目录的 references、assets 和 agents。
+- [仓库首页](README.md) 体验方式、技能安装和构建。

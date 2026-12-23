@@ -1,0 +1,15 @@
+:root {
+  --surface: #121d20;
+  --panel: #19272a;
+  --line: #304347;
+  --tile: #1d2d31;
+  --text: #f1f3e9;
+  --muted: #9eb2b2;
+  --green: #89e1be;
+  --gold: #f1bc73;
+  --danger: #ffab89;
+  --radius-small: 6px;
+  --radius-medium: 10px;
+  --gap: 8px;
+  --pad: 24px;
+}

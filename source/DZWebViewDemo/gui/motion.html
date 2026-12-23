@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <title>动画演示 · 野外电台</title>
+    <link rel="stylesheet" href="motion.css">
+  </head>
+  <body>
+    <main id="lab">
+      <header>
+        <div class="title">
+          <div class="meter"><i></i><i></i><i></i><i></i></div>
+          <h1>动画演示</h1>
+          <span class="tag">MOTION / 04</span>
+        </div>
+        <nav>
+          <button id="radioBack" data-action="radio">返回电台</button>
+          <button id="close" data-action="close">关闭</button>
+        </nav>
+      </header>
+      <section class="samples">
+        <article>
+          <div class="name"><span class="number">01</span><h2>中心缩放</h2></div>
+          <div class="stage" id="compassStage">
+            <div class="guide"></div>
+            <img id="compass" class="sample" src="compass.png" data-dayz-src="compass_ca.paa" alt="指南针">
+          </div>
+          <p>从 70% 放大到 120%，再缩回原位。</p>
+        </article>
+        <article>
+          <div class="name"><span class="number">02</span><h2>呼吸灯</h2></div>
+          <div class="stage" id="lampStage">
+            <div id="lamp" class="sample">
+              <div class="halo"><div id="lampCore" class="core"></div></div>
+            </div>
+          </div>
+          <p>亮度与大小同步变化，每 4 秒循环一次。</p>
+        </article>
+        <article>
+          <div class="name"><span class="number">03</span><h2>缓动曲线</h2></div>
+          <div class="tracks">
+            <strong>贝塞尔</strong>
+            <div class="rail"><i id="bezier" class="sample"></i></div>
+            <strong>弹性</strong>
+            <div class="rail"><i id="spring" class="sample"></i></div>
+          </div>
+          <p>观察两个圆点越过终点后怎样回落。</p>
+        </article>
+      </section>
+      <section class="timeline">
+        <div class="bar">
+          <div class="name"><h2>关键帧</h2><span class="tag">4 秒</span></div>
+          <nav>
+            <button id="restart" data-action="restart">重播</button>
+            <button id="pause" data-action="pause">暂停</button>
+          </nav>
+        </div>
+        <div class="time"><div id="elapsed" class="sample"></div></div>
+        <div class="stops">
+          <button id="frame0" data-action="frame" data-value="0">0%　起点</button>
+          <button id="frame50" data-action="frame" data-value="50">50%　峰值</button>
+          <button id="frame100" data-action="frame" data-value="100">100%　终点</button>
+        </div>
+        <p>点击百分比停在关键帧。点“继续”看引擎如何补出中间画面。</p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<modded_inputs>
+    <inputs>
+        <actions>
+            <input name="UADZWebViewRadio" loc="打开野外电台" />
+        </actions>
+        <sorting name="DZWebViewDemo" loc="DZWebView">
+            <input name="UADZWebViewRadio" />
+        </sorting>
+    </inputs>
+    <preset>
+        <input name="UADZWebViewRadio"><btn name="kHome" /></input>
+    </preset>
+</modded_inputs>

@@ -1,0 +1,64 @@
+# DZWebView 接入已有 Mod 与独立菜单示例
+
+先按 [项目结构与命名规范](PROJECT_STRUCTURE.md) 确认业务 PBO 的根目录、页面目录和控制器。下列链接指向本技能内可直接改用的文件。
+
+## 在现有 Mod 中增加面板
+
+1. 在现有 `CfgPatches.requiredAddons[]` 中追加 `"DZWebView"`，保留其他依赖。核心注册在 3_Game。确认调用方的 `missionScriptModule.files[]` 已包含 `Scripts/5_Mission` 对应的 PBO 虚拟路径。参见 [config.cpp](../assets/FieldPanel/config.cpp)。
+2. 复用已有的非零尺寸 FrameWidget，或创建 [gui/layouts/webview.layout](../assets/FieldPanel/gui/layouts/webview.layout)。本例的宿主名为 `FieldHost`。复用其他布局时使 `FindAnyWidget` 和实际控件名一致。
+3. 将 [index.html](../assets/FieldPanel/gui/pages/duty/index.html) 和 [style.css](../assets/FieldPanel/gui/pages/duty/style.css) 放在同一个独立页面目录里。优先复用项目的公共样式，缺少时参考 [gui/shared/css/](../assets/FieldPanel/gui/shared/css/)。保留 HTML、CSS、layout、图片和子目录结构。
+4. 将视图逻辑放进 [UI/Duty/FieldPanelDutyMenu.c](../assets/FieldPanel/Scripts/5_Mission/UI/Duty/FieldPanelDutyMenu.c) 对应的控制器。用成员 `ref DZWebView m_WebView` 持有实例。先注册动作与设置初始数据，再加载页面，成功后才调用 `Repeat` 等节点 API。普通更新只改变键值、类名或状态。
+5. 将菜单注册和打开入口合并进 [MissionGameplay.c](../assets/FieldPanel/Scripts/5_Mission/MissionGameplay.c) 对应的脚本。宿主管理输入锁、光标、HUD 和菜单生命周期。清理菜单时释放视图引用。复用既有菜单时无需重复创建菜单 ID 或注册第二套按键。
+
+在本例的 `Init()` 里，路径和操作次序如下。完整控制器还包含动作、数据、错误提示与清理代码。
+
+```cpp
+layoutRoot = g_Game.GetWorkspace().CreateWidgets("FieldPanel/gui/layouts/webview.layout");
+m_WebView = new DZWebView(layoutRoot.FindAnyWidget("FieldHost"));
+// 在这里完成 RegisterAction 和 SetData，具体内容见 FieldPanelDutyMenu.c。
+if (!m_WebView.LoadFile("FieldPanel/gui/pages/duty/index.html") || !m_WebView.Repeat("shifts", "shift-row", 3))
+    Print(m_WebView.GetLastError());
+```
+
+## 按任务选接口
+
+| 需求 | 使用方式 |
+| --- | --- |
+| 加载自己的页面 | `LoadFile` 读取带本地样式表的文件。独立弹窗同样按页面目录组织。`LoadHTML` 可用于极简错误提示。受控远程页面用 `LoadURL` 和 `GetOnURLLoaded`，见 [远程页面](REMOTE.md) |
+| 修改中文和动态列表 | `SetData` 配合 `{{key}}`。普通叶子用 `SetText`。`<template>` 配合 `Repeat` 和 `$index`，片段替换用 `SetInnerHTML` |
+| 查节点、改样式 | `QueryIDs(".item")` 返回 ID 数组。`SetClass("item0", "selected", true)` 只改一个类。`SetStyleProperty` 更新一个声明。需要读取原生外框时才用 `GetWidgetById` |
+| 响应点击 | `data-action="save"` 配合 `RegisterAction("save", ScriptCaller.Create(OnSave))`。读取 `e.Argument` 获取 data-value，`e.Value` 获取控件值 |
+| 收集表单 | form 上写 `onsubmit="save"`，按钮写 `type="submit"`。`GetFormValues` 收集同名输入，`GetValue` 取单值。提交和校验由控制器完成 |
+| 切换状态 | `SetVisible` 控制节点，`Show` 控制整张视图。`SetDisabled`、`SetOpen`、`SetChecked` 处理专有状态。`Focus`、`ScrollIntoView` 处理导航 |
+| 播放动画 | CSS 定义 transition 或 animation，脚本用 `SetClass` 改状态。暂停用 animation-play-state，重播要先移除动画并 Refresh |
+| 从现有工程改造 | 看完整 FieldPanel 文件和 SDK 的 `source/DZWebViewDemo`。`radio` 有搜索和列表，`checklist` 有表单，`route` 有地图和表格，`motion` 有动效和进度控制 |
+
+**通用约定**　`QueryIDs("#ok")` 接受选择器，其他带节点 ID 的调用写 `"ok"`。模板名、ID、动作名、数据键要分别对齐。`GetElementById`、`SetHTML`、`ExecuteJavaScript`、`AddEventListener`、`AddClass`、`SetCSS` 都没有对应的同名方法。需要的操作从业务 API 章节选取。
+
+## 远程面板
+
+先检查现有核心是否含 `DZWLoading` 和 `DZWRemoteResources`。旧版也有 `LoadURL`，但只能读取 HTML。需要远程资源时使用配套核心，确保只加载一份。用独立视图加载宿主指定的可信地址。入口示例、同源 CSS、纹理响应和动作协议见 [远程页面](REMOTE.md)。按项目实际 URL 配置，`127.0.0.1` 只适用于同机调试。
+
+## 使用完整 FieldPanel 示例
+
+[FieldPanel 目录](../assets/FieldPanel/) 可作为独立 PBO 的源目录，前缀为 `FieldPanel`。加载核心及示例后，在现有客户端 `MissionGameplay` 的按键处理或入口中调用一次 `OpenFieldPanel();`。如果从其他 5_Mission 控制器调用，可使用下方写法。
+
+```cpp
+void ShowDutyPanel()
+{
+    MissionGameplay mission = MissionGameplay.Cast(g_Game.GetMission());
+    if (mission)
+        mission.OpenFieldPanel();
+}
+```
+
+示例使用菜单 ID `82370142`，不绑定新快捷键。有其他菜单或对话框时不会叠加打开。改用于自己的 Mod 时同步更换 PBO 前缀、类名、页面名、动作与菜单 ID，沿用已有菜单时保留该菜单自己的注册和生命周期。
+
+| 页面约定 | 控制器行为 |
+| --- | --- |
+| `shift-row`、`shifts`、`shift-0` 至 `shift-2` | `Repeat("shifts", "shift-row", 3)` 生成行，数据键为 `shift.0.name` 至 `shift.2.name` |
+| `alias` 和同名 input 组 `shift` | `GetValue("alias")` 取呼号，`GetFormValues("schedule", "shift")` 取选中班次的字符串序号 |
+| `editDuty`、`submitDuty`、`resetDuty`、`closePanel` | 共用 `Handle(DZWebEvent e)`，分别处理编辑、提交、重置、关闭 |
+| `{{duty.status}}` | `SetData("duty.status", text)` 更新提示。出现加载错误时通过 `page.error` 展示原因 |
+
+本例只在当前菜单中演示交互，无联网或存档。技能内的目录版本尚未单独进行诊断客户端实测。需要实机诊断时按技能入口的 1920×1080 约定执行。

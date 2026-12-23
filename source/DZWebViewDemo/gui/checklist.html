@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <title>行前清单 · 野外手册</title>
+    <link rel="stylesheet" href="checklist.css">
+  </head>
+  <body>
+    <form id="guide">
+      <header class="hero">
+        <img class="panorama" src="lookout.png" data-dayz-src="lookout_co.paa" alt="日出时的林海与瞭望塔">
+        <div class="headline">
+          <div class="eyebrow"><i></i><span>FIELD NOTES  /  02</span></div>
+          <h1>行前清单</h1>
+          <p>出发前，把背包里的物资再过一遍。</p>
+        </div>
+        <nav>
+          <button id="openRoute" type="button" data-action="route">路线手册</button>
+          <button id="radioBack" type="button" data-action="radio">返回电台</button>
+          <button id="close" type="button" data-action="close">关闭</button>
+        </nav>
+      </header>
+      <main id="sheet">
+        <section class="trip">
+          <div class="heading">
+            <h2>今日行程</h2>
+            <span id="duration">预计 2 小时</span>
+          </div>
+          <div class="radios">
+            <input type="radio" id="day" name="trip" value="day" onchange="trip" checked>
+            <label for="day">林间短途</label>
+            <input type="radio" id="night" name="trip" value="night" onchange="trip">
+            <label for="night">山中过夜</label>
+          </div>
+        </section>
+        <section class="groups">
+          <article>
+            <div class="heading">
+              <span class="swatch"></span>
+              <h2>饮食与急救</h2>
+              <span id="foodCount">2 / 4</span>
+            </div>
+            <div class="item">
+              <input id="kit0" type="checkbox" name="food" onchange="pack" checked>
+              <label for="kit0">装满水的水壶</label><small>1 升</small>
+            </div>
+            <div class="item">
+              <input id="kit1" type="checkbox" name="food" onchange="pack" checked>
+              <label for="kit1">密封的干粮</label><small id="meals">1 餐</small>
+            </div>
+            <div class="item">
+              <input id="kit2" type="checkbox" name="food" onchange="pack">
+              <label for="kit2">消毒绷带</label><small>2 卷</small>
+            </div>
+            <div class="item">
+              <input id="kit3" type="checkbox" name="food" onchange="pack">
+              <label for="kit3">净水片</label><small>1 盒</small>
+            </div>
+          </article>
+          <article>
+            <div class="heading">
+              <span class="swatch"></span>
+              <h2>导航与装备</h2>
+              <span id="gearCount">1 / 4</span>
+            </div>
+            <div class="item">
+              <input id="kit4" type="checkbox" name="gear" onchange="pack" checked>
+              <label for="kit4">地图和指南针</label><small>1 套</small>
+            </div>
+            <div class="item">
+              <input id="kit5" type="checkbox" name="gear" onchange="pack">
+              <label for="kit5">防雨外套</label><small>1 件</small>
+            </div>
+            <div class="item">
+              <input id="kit6" type="checkbox" name="gear" onchange="pack">
+              <label for="kit6">头灯与备用电池</label><small>1 套</small>
+            </div>
+            <div class="item">
+              <input id="kit7" type="checkbox" name="gear" onchange="pack">
+              <label id="shelter" for="kit7">保温毯</label><small>1 件</small>
+            </div>
+          </article>
+        </section>
+      </main>
+      <footer>
+        <div class="summary">
+          <strong id="packed">已备齐 3 / 8</strong>
+          <div class="progress"><div id="completion"></div></div>
+        </div>
+        <button id="reset" type="reset" data-action="reset">重置</button>
+        <button id="finish" type="button" data-action="radio">完成检查</button>
+      </footer>
+    </form>
+  </body>
+</html>

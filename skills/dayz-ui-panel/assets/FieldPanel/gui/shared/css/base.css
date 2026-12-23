@@ -1,0 +1,11 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  padding: var(--spacing-medium);
+  color: var(--color-text);
+  font-size: var(--font-body);
+  line-height: 1.5;
+}

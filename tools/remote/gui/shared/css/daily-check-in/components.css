@@ -1,0 +1,20 @@
+.utility, .secondary, .tab, .claim {
+  display: block;
+  padding: 0 14px;
+  height: 38px;
+  border-radius: var(--radius-small);
+}
+.utility { background: #0e1a20db; border: 1px solid #a6bab454; font-size: 14px; }
+.utility:hover, .secondary:hover { background: #364b4d; color: white; }
+.secondary { background: #25373b; color: #c8d4cf; height: 32px; font-size: 14px; }
+.tabs { display: flex; gap: 4px; padding: 4px; background: #0d1719; border-radius: 9px; }
+.tab { color: var(--muted); height: 34px; font-size: 15px; }
+.tab:hover { background: #283a3e; color: var(--text); }
+.tag { display: block; font-size: 14px; color: var(--muted); padding: 3px 10px; background: #263538; border-radius: 5px; }
+.claim { width: 100%; background: var(--green); color: #102b21; font-weight: 700; height: 42px; }
+.claim:hover { background: #aff2d7; }
+.claim:active { background: #71c7a7; }
+.claim:disabled { background: #29383a; color: var(--muted); }
+.utility:disabled { color: #8a9b9e; }
+.track { height: 7px; border-radius: 4px; background: #324245; }
+.fill { height: 7px; border-radius: 4px; width: 0; background: var(--green); }

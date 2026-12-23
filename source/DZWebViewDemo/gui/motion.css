@@ -1,0 +1,140 @@
+:root {
+  --mint: #80e9c7;
+  --gold: #ffbe69;
+  --paper: #10191d;
+  --panel: #192a30;
+  --ink: #f3f6ed;
+  --muted: #b1c6c9;
+  --line: #365158;
+  font: 16px/1.45 "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { height: 100vh; display: grid; place-items: center; }
+#lab {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 1090px);
+  height: min(100vh, 660px);
+  padding: 0 26px 22px;
+  border: 1px solid #45555a;
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: 0 8px 22px #0006;
+}
+header, .title, .meter, nav, .name, .bar, .stops { display: flex; align-items: center; }
+header, .bar, .stops { justify-content: space-between; }
+header { height: 82px; flex-shrink: 0; }
+nav, .name { gap: 10px; }
+.title { gap: 15px; }
+h1 { font-size: 25px; }
+h2 { font-size: 20px; }
+.tag { font-weight: 600; letter-spacing: 1px; font-size: 14px; color: #8eacb3; }
+.meter { gap: 3px; }
+.meter i { width: 5px; height: 12px; background: var(--gold); border-radius: 2px; }
+.meter i:nth-child(2) { height: 28px; }
+.meter i:nth-child(3) { height: 20px; }
+.meter i:last-child { height: 9px; }
+button {
+  font: 600 15px/1.4 "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: #21333b;
+  padding: 7px 16px;
+  border: 1px solid #415a62;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out,
+              transform 260ms cubic-bezier(.34, 1.56, .64, 1);
+}
+button:hover { background: #334d55; border-color: #659199; transform: scale(1.04); }
+button:active { transform: scale(.96); }
+#pause { background: var(--mint); color: #132e2a; border-color: var(--mint); min-width: 95px; }
+#pause:hover { background: #b9ffe6; }
+
+.samples { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr; gap: 16px; }
+article, .timeline { background: var(--panel); border: 1px solid var(--line); border-radius: 15px; }
+article { display: flex; flex-direction: column; padding: 20px 22px; }
+article:nth-child(2) { background: linear-gradient(180deg, #1b3336, #15292d); }
+.number { font-size: 15px; font-weight: bold; color: var(--gold); letter-spacing: 1px; }
+p { font-size: 15px; color: var(--muted); }
+article p { height: 46px; flex-shrink: 0; }
+.stage, .tracks { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; }
+.guide { position: absolute; left: 50%; top: 50%; width: 154px; height: 154px; border: 1px solid #385257; border-radius: 50%; transform: translate(-50%, -50%); }
+#compass { width: 106px; height: 106px; object-fit: contain; color: white; animation-name: zoom; }
+#lamp, .halo, .core { display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+#lamp { width: 116px; height: 116px; background: #254746; animation-name: breathe; }
+.halo { width: 80px; height: 80px; background: #2f7263; }
+.core { width: 44px; height: 44px; background: var(--mint); box-shadow: 0 0 13px #70ffc8aa; }
+.tracks { flex-direction: column; align-items: flex-start; gap: 12px; }
+.tracks strong { font-size: 15px; color: var(--gold); }
+.tracks strong:nth-child(3) { color: var(--mint); }
+/* The elastic curve reaches 137% and swings past the other end on return. */
+.rail { position: relative; height: 4px; width: 56%; margin: 0 0 10px 22%; border-radius: 2px; background: #47626a; }
+.rail::before, .rail::after { content: ""; position: absolute; top: -4px; width: 2px; height: 12px; background: #73929a; }
+.rail::before { left: 0; }
+.rail::after { right: 0; }
+.rail i { position: absolute; top: -7px; width: 18px; height: 18px; border-radius: 50%; transform: translateX(-50%); z-index: 2; animation-name: travel; }
+#bezier { background: var(--gold); animation-timing-function: cubic-bezier(.34, 1.56, .64, 1); }
+#spring {
+  background: var(--mint);
+  animation-timing-function: ease-out;
+  animation-timing-function: elastic(2.5, 6);
+}
+.timeline { flex-shrink: 0; margin-top: 16px; padding: 16px 22px; }
+.time { height: 5px; background: #384d52; margin: 16px 0 12px; }
+#elapsed { height: 100%; background: var(--gold); transform-origin: left center; animation-name: clock; animation-timing-function: linear; }
+.stops button { font-size: 14px; padding: 5px 12px; }
+.stops button.selected { color: var(--gold); border-color: var(--gold); background: #453929; }
+.timeline p { margin-top: 12px; font-size: 14px; }
+
+.sample { animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+@keyframes zoom {
+  0%, 100% { scale: .7; }
+  50% { scale: 1.2; }
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(.7); opacity: .3; }
+  50% { transform: scale(1.25); opacity: 1; }
+}
+@keyframes travel {
+  0%, 100% { left: 0%; }
+  50% { left: 100%; }
+}
+@keyframes clock {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+#lab.paused .sample { animation-play-state: paused; }
+#lab.mid .sample { animation-delay: -2s; }
+#lab.end .sample { animation-delay: -4s; animation-iteration-count: 1; animation-fill-mode: both; }
+#lab.reset .sample { animation-name: none; }
+
+@media (max-height: 600px) {
+  header { height: 62px; }
+  #lab { padding-bottom: 14px; }
+  article, .timeline { padding: 12px 16px; }
+  .timeline { margin-top: 12px; }
+  .time { margin: 12px 0 10px; }
+  .guide { width: 130px; height: 130px; }
+  #compass, #lamp { width: 94px; height: 94px; }
+  .tracks { gap: 9px; }
+}
+@media (max-width: 810px), (max-height: 510px) {
+  body { display: block; }
+  #lab { height: auto; padding: 0 14px 14px; }
+  .samples { flex: none; grid-template-columns: 1fr; grid-template-rows: repeat(3, 258px); gap: 10px; }
+  article { padding: 14px 18px; }
+  article p { height: auto; }
+  header { height: 64px; }
+  h1, h2 { font-size: 18px; }
+  .meter, .title .tag { display: none; }
+  .timeline { padding: 12px; margin-top: 10px; }
+  .stops button { font-size: 14px; padding: 5px 7px; }
+  button { padding: 6px 10px; }
+  #pause { min-width: 70px; }
+  nav, .name { gap: 6px; }
+}
+@media (max-width: 420px) {
+  .stops button { padding: 4px; font-size: 13px; }
+  .timeline .tag { display: none; }
+}

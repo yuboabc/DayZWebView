@@ -1,0 +1,18 @@
+:root {
+  --color-text: #eaf3ed;
+  --color-accent: #83ecc2;
+  --color-panel: #14232a;
+  --color-border: #45606a;
+  --color-control: #29404a;
+  --color-control-hover: #3b5965;
+  --color-primary: #176450;
+  --color-primary-hover: #218368;
+
+  --font-body: 18px;
+  --font-title: 26px;
+  --radius-medium: 8px;
+  --radius-large: 16px;
+  --spacing-small: 8px;
+  --spacing-medium: 16px;
+  --spacing-large: 24px;
+}

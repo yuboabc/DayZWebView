@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>山野路书</title>
+  <link rel="stylesheet" href="../../shared/css/base.css">
+  <style>.hero { height: 200px; }</style>
+  <link rel="stylesheet" href="./style.css?v=1">
+  <link rel="dz-actions" href="actions.json">
+</head>
+<body>
+  <main id="plan" class="plan">
+    <header id="hero" class="hero">
+      <div class="tools">
+        <button id="refresh" data-action="reloadPage">刷新</button>
+        <button id="back" data-action="backRadio">返回电台</button>
+      </div>
+      <div class="eyebrow"><i></i><span>FIELD NOTES  /  07</span></div>
+      <h1>山野路书</h1>
+      <div class="region"><span id="region">{{host.name}}</span><span>·</span><span>南部林区</span></div>
+    </header>
+    <section class="body">
+      <div class="nav">
+        <h2>选择路线</h2>
+        <div class="choices">
+          <button id="coast" class="choice active" data-action="chooseCoast" data-value="沿岸小径">沿岸小径</button>
+          <button id="north" class="choice" data-action="chooseNorth" data-value="北岭瞭望塔">北岭瞭望塔</button>
+        </div>
+      </div>
+      <article class="sheet">
+        <img class="icon" id="badge" src="../../shared/images/compass.png" alt="方向标">
+        <div class="summary">
+          <span class="code">{{ui.code}}</span>
+          <h3 id="route">{{ui.route}}</h3>
+          <p>{{ui.summary}}</p>
+        </div>
+        <div class="distance">
+          <strong>{{ui.distance}}</strong>
+          <span>{{ui.time}}</span>
+        </div>
+      </article>
+      <div class="bottom">
+        <div class="left">
+          <label for="night"><input id="night" type="checkbox" onchange="nightMode"> 夜间出发</label>
+          <p id="status">{{ui.message}}</p>
+        </div>
+        <button id="confirm" class="confirm" data-action="savePlan" data-value="expedition">确认路线</button>
+      </div>
+      <p class="note" id="warning" hidden>夜间能见度低，请携带头灯和备用电池。</p>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,190 @@
+# DZWebView
+
+**DayZ 的半 WebView 实现。** 用 HTML 写菜单结构，用 CSS 控制布局与动效，用 DayZ 的 Enforce Script 处理数据和交互。
+
+[快速体验](#快速体验) · [开发文档](docs/README.md) · [让 AI 查文档](#让-ai-查文档) · [安装技能](#安装-dayz-ui-panel-技能) · [每日签到](source/DailyCheckIn/README.md) · [构建](#从源码构建)
+
+![DayZ 游戏内录屏，切换山野路书、确认路线并展示远程加载骨架屏](docs/media/remote-preview.webp)
+
+*DayZ 1.30 诊断客户端实录。动图裁剪了游戏窗口并缩短了等待时间。* [完整 1920×1080 录屏](docs/media/remote-1080p.mp4) · [加载过程分解图](docs/media/remote-stages.png)
+
+## 为什么叫半 WebView
+
+DZWebView 在游戏内自行解析 HTML 和 CSS，计算元素尺寸与位置，再用原生 Widget 和 Canvas 绘制。它没有内嵌 Chromium、JavaScript 解释器或浏览器 DOM。页面按钮通过命名动作调用你在 Mod 中注册的 Enforce Script 回调。
+
+| 你想做的事 | 当前实现 |
+| --- | --- |
+| 设计中文面板 | 支持 UTF-8 文本、Flex、Grid、表格、媒体查询、滚动、渐变、圆角和阴影等[样式子集](docs/CSS.md) |
+| 更新动态列表与表单 | 用 `{{key}}` 绑定文本，`template` 和 `Repeat` 展开列表，`RegisterAction` 处理[按钮与表单事件](docs/EVENTS.md) |
+| 制作动效 | 支持过渡、关键帧、缩放、循环呼吸灯、贝塞尔与弹性曲线，详见[动画手册](docs/ANIMATION.md) |
+| 更新界面而不重打 PBO | `LoadURL` 异步获取受信任站点的 HTML、同源 CSS、图片和 JSON 动作配置。首次加载显示骨架屏，刷新时保留原页面 |
+| 打开普通网站或运行网页应用 | 只支持手册列出的 HTML/CSS 和动作。`<script>` 会导致解析失败，依赖 JS、网页框架或 iframe 的页面无法直接运行 |
+
+## 快速体验
+
+仓库的 [runtime](runtime/) 已提供未签名 PBO。先根据需要选择插件，同一进程只加载一份 `DZWebView.pbo`。
+
+| 目标 | 需要的文件 | 如何打开 |
+| --- | --- | --- |
+| 给自己的 Mod 加 UI | [DZWebView.pbo](runtime/@DZWebView/Addons/DZWebView.pbo) | 在自己的菜单创建视图，核心不会注册演示按键 |
+| 体验四张本地页面与远程路书 | 核心 + [DZWebViewDemo.pbo](runtime/@DZWebView/Addons/DZWebViewDemo.pbo) | 游戏内按 **Home**，按 **Esc** 退出 |
+| 体验普通与高级签到 | 核心 + [DailyCheckIn.pbo](runtime/@DailyCheckIn/Addons/DailyCheckIn.pbo) | 客户端和专服都加载，连接后按 **左 Alt + J** |
+
+### 本地演示
+
+把 [runtime/@DZWebView](runtime/@DZWebView/) 复制到本地 Mod 目录，在 DayZ Launcher 中添加并启用。角色存活且清醒、其他菜单关闭时按 **Home**。可离线查看野外电台、行前清单、路线手册和动画演示。四张页面使用演示数据。只需要核心时移出 `DZWebViewDemo.pbo` 即可。
+
+### 远程路书与签到
+
+在游戏客户端所在电脑上，从仓库根目录运行以下命令。使用 Python 3.10+，路书的 PNG、JPEG 和 WebP 转换需要 Pillow 12+。只看签到时可以跳过安装依赖。
+
+```powershell
+python -m pip install -r .\tools\remote\requirements.txt
+python -B .\tools\remote\serve.py
+```
+
+一个服务同时提供两张页面。运行期间保持终端打开，按 Ctrl+C 停止。已有同一套服务占用 18647 时可直接复用。想观察骨架屏时，改用 `python -B .\tools\remote\serve.py --delay 2` 启动。
+
+- **山野路书**　按 **Home → 远程路书**，选择“北岭瞭望塔”，勾选“夜间出发”，点击“确认路线”。修改[样式](tools/remote/gui/pages/expedition/style.css)或[动作](tools/remote/gui/pages/expedition/actions.json)后，在游戏内点击“刷新”。[查看本机页面](http://127.0.0.1:18647/gui/pages/expedition/index.html)
+- **每日签到**　按[部署说明](source/DailyCheckIn/README.md)加载客户端和专服插件。按 **左 Alt + J** 打开月历，切换普通和高级奖励。资格、日期、物品发放和月度记录由专服处理。**领取成功会实际发放物品并写入存档。** [查看本机页面](http://127.0.0.1:18647/gui/pages/daily-check-in/index.html)
+
+> 浏览器只能预览静态页面。日历数据、动作和游戏内控件需要 DayZ 宿主。资源服务只监听 `127.0.0.1:18647`，每位玩家的回环地址都指向自己的电脑。正式部署请使用玩家能访问的可信站点，并更新专服的 `PageURL`。
+
+图片由服务提供同源 `.dzw.json` 响应。例如页面写 `images/ridge.jpg`，组件请求 `images/ridge.jpg.dzw.json`。直接把原图放到普通静态站点还缺少此响应。可复制整个 [tools/remote](tools/remote/) 作为本机示例，详见[资源服务说明](tools/remote/README.md)与[远程协议](docs/REMOTE.md)。
+
+## 让 AI 查文档
+
+| AI 能访问什么 | 交给它的内容 |
+| --- | --- |
+| 整个仓库 | 先读 [llms.txt](llms.txt) 和 [docs/README.md](docs/README.md)，新建面板再读[目录规范](docs/PROJECT_STRUCTURE.md)，按需加载相关章节 |
+| 只能上传附件 | 上传 [DZWebView-AI.md](DZWebView-AI.md)。包含接入、API、HTML、CSS、事件、动画、远程协议、签到接入和完整的 FieldPanel 源码 |
+| 能用工具查找接口 | 用 [docs/api.json](docs/api.json) 的 `methods[].name` 精确匹配 47 个业务方法，按[详细说明](docs/API.md)核对用途。构造与析构见 `lifecycle`，不要调用 `internalHooks` |
+
+**只给 AI 一个 GitHub 链接时**，在仓库中打开 [llms.txt](llms.txt)，点击 **Raw** 并复制完整地址。让 AI 以该地址所在目录为根，读取索引里的相对路径。开发已发布的旧版 Mod 时，先在 GitHub 切换到对应的标签或提交，再复制链接。无法访问仓库的 AI 可以直接使用单文件手册。
+
+例如在仓库根目录查 `LoadURL` 的参数、返回值、用法和源码行号。
+
+```powershell
+$api = Get-Content -LiteralPath .\docs\api.json -Raw -Encoding UTF8 | ConvertFrom-Json
+$api.methods | Where-Object name -eq 'LoadURL' | Format-List signature,parameters,description,example,line
+```
+
+`LoadURL` 返回 `true` 只表示开始加载。完成结果从 `GetOnURLLoaded()` 接收，签名见 `urlCallback`。普通按钮事件使用 `DZWebEvent`，字段在 `event.fields`。项目已有旧版核心时，先核对[实际源码](source/DZWebView/Scripts/3_Game/DZWebView.c)。
+
+**可直接复制给 AI 的提示词**
+
+```text
+请用 DZWebView 为我的 DayZ Mod 开发【面板名称和需求】。
+先读 llms.txt、docs/START.md 和 docs/PROJECT_STRUCTURE.md。
+如果只收到 DZWebView-AI.md，使用里面的相应章节和末尾的 FieldPanel 示例。
+先确认 PBO 前缀、菜单入口、宿主控件、数据来源和现有业务回调。
+有仓库时用 docs/api.json 的 methods 和 docs/API.md 核对接口，只有附件时查手册的 API 章节。
+按 HTML、CSS、EVENTS 的范围实现，先报告不支持的属性或能力。
+使用 Enforce Script 处理交互，不写 JavaScript。远程页面额外遵循 REMOTE 章节。
+请交付完整目录、HTML、CSS、布局、控制器、依赖和打开方式。
+列出 ID、动作名、绑定键与脚本回调的对应关系，注明还需要接入的业务接口。
+```
+
+## 安装 dayz-ui-panel 技能
+
+[dayz-ui-panel](skills/dayz-ui-panel/SKILL.md) 给 Codex 提供开发规范、接口参考、本地菜单模板、远程路书模板和核心 PBO。安装技能只影响 AI 的开发工作，DayZ 仍需要单独加载对应的 Mod。
+
+**全局安装**　下载并解压完整仓库，在仓库根目录打开 PowerShell，执行一次[安装脚本](tools/Install-Skill.ps1)。
+
+```powershell
+.\tools\Install-Skill.ps1
+```
+
+默认复制到 `$CODEX_HOME/skills/dayz-ui-panel`。未设置 `CODEX_HOME` 时使用 `~/.codex/skills/dayz-ui-panel`。如果客户端从 `~/.agents/skills` 发现用户技能，或只想给某个项目启用，任选以下一种方式。
+
+```powershell
+# 安装到指定的用户技能目录
+.\tools\Install-Skill.ps1 -SkillsRoot "$HOME\.agents\skills"
+
+# 仅对指定项目安装，写入该项目的 .agents/skills/dayz-ui-panel
+.\tools\Install-Skill.ps1 -ProjectRoot 'D:\MyDayZMod'
+```
+
+**手动安装**　也可直接复制整个 [skills/dayz-ui-panel](skills/dayz-ui-panel/) 到技能目录。确保 `dayz-ui-panel/SKILL.md` 直接存在，并保留 `agents/`、`references/` 和 `assets/`。脚本遇到同名目录会停止并保留旧版。升级前先把旧版备份到技能扫描目录之外。
+
+重启 Codex 并打开新会话。可直接说“给我的 DayZ Mod 新建一个交易面板”，支持隐式调用的客户端会根据技能描述匹配。要明确指定技能，可以输入以下内容。
+
+```text
+$dayz-ui-panel 为我的 DayZ Mod 创建一个任务面板，使用本地 HTML 和 CSS，
+按现有菜单规范接入，使用 Enforce Script 绑定任务列表和领取按钮。
+```
+
+## 在自己的 Mod 中接入
+
+1. 在调用方已有的 `CfgPatches.requiredAddons[]` 中追加 `"DZWebView"`。保留其他依赖。
+2. 在宿主布局中放一个有实际宽高的 `FrameWidgetClass`。菜单用成员 `ref DZWebView` 保持视图存活。
+3. 先注册动作并写入初始数据，再调用 `LoadFile`、`LoadHTML` 或 `LoadURL`。菜单关闭时解除订阅并释放视图。
+
+下面的文件片段演示一个按钮怎样更新中文文案。完整的菜单注册、布局、样式和清理可以直接参考 [FieldPanel](docs/examples/FieldPanel/)。
+
+```html
+<!-- Camp/gui/pages/notice/index.html -->
+<link rel="stylesheet" href="style.css">
+<section>
+  <p>{{camp.status}}</p>
+  <button type="button" id="accept" data-action="acknowledge">收到</button>
+</section>
+```
+
+```css
+/* Camp/gui/pages/notice/style.css */
+section { padding: 20px; color: #f1f6ec; background: #10272b; border-radius: 12px; }
+button { margin-top: 12px; padding: 8px 20px; background: #226459; }
+button:disabled { opacity: .5; }
+```
+
+```cpp
+// Camp 的 5_Mission 菜单类。创建宿主后调用 MountNotice(host)。
+protected ref DZWebView m_WebView;
+
+void MountNotice(Widget host)
+{
+    m_WebView = new DZWebView(host);
+    m_WebView.RegisterAction("acknowledge", ScriptCaller.Create(OnAcknowledge));
+    m_WebView.SetData("camp.status", "北岸渡口今天开放");
+    if (!m_WebView.LoadFile("Camp/gui/pages/notice/index.html"))
+        Print(m_WebView.GetLastError());
+}
+
+void OnAcknowledge(DZWebEvent e)
+{
+    m_WebView.SetData("camp.status", "已确认");
+    m_WebView.SetDisabled(e.Id, true);
+}
+// 在菜单 Cleanup 中、释放宿主之前执行 m_WebView = null;
+```
+
+新面板的页面与私有样式放在 `gui/pages/<page>/`，共享样式和图片放在 `gui/shared/`，宿主布局放在 `gui/layouts/`，面板控制器放在 `Scripts/5_Mission/UI/<Panel>/`。详见[命名和目录规范](docs/PROJECT_STRUCTURE.md)。
+
+## 每日签到示例
+
+[业务源码与服主配置](source/DailyCheckIn/README.md) · [远程页面](tools/remote/gui/pages/daily-check-in/) · [页面和回调对应表](docs/DAILY_CHECK_IN.md) · [服务端发奖](source/DailyCheckIn/Scripts/4_World/DCRCheckInService.c)
+
+- 根据专服的本地年月生成日历，按月从头轮换奖励。普通和高级档当天分别领取，过期不能补签。
+- 首次启动专服会生成 `$profile:DailyCheckIn\settings.json`。`PremiumUntil` 默认空，`Normal` 和 `Premium` 定义两档奖励。`PageURL` 是玩家可访问的完整页面地址。修改配置后重启专服。
+- Web 服务只发送公开页面资源。签到数据通过 DayZ RPC 传递，专服校验后发放奖励。仓库不含真实名单、玩家存档、日志或签名私钥。
+
+## 从源码构建
+
+仅体验现有页面可直接使用 `runtime/`。重新构建时，在 Windows PowerShell 或 PowerShell 7 中进入仓库根目录。完整构建需要自行准备支持 `-pack` 的 PBOConsole 和同目录的 PBOLib.DLL。
+
+```powershell
+# 重新生成接口索引、单文件手册、文档包、资源服务包和 SDK
+.\build.ps1 -SdkOnly
+
+# 额外从 source 的三个插件生成运行用 PBO 与独立安装包
+.\build.ps1 -PboConsole 'D:\DayZTools\PBOConsole.exe'
+```
+
+完整构建的输出在 `dist/`。`DZWebView.zip` 包含核心和演示，`DailyCheckIn.zip` 包含核心和签到。两套一起用时保留一份核心。远程资源另见 `DZWebView-Remote.zip`。`DZWebView-Docs.zip` 包含手册、API 索引和 FieldPanel，`DZWebView-SDK.zip` 另附源码、工具、技能和运行文件。构建会更新仓库中的 `docs/api.json` 与 `DZWebView-AI.md`，保留 `runtime/` 下的预编译快照。
+
+手动打包时分别以 [DZWebView](source/DZWebView/)、[DZWebViewDemo](source/DZWebViewDemo/) 和 [DailyCheckIn](source/DailyCheckIn/) 为根，保留同名 PBO 前缀、脚本、布局、按键和需要的页面与贴图。
+
+## 实测范围
+
+[诊断记录与源码导航](docs/DIAGNOSTICS.md) 记录了 DayZ 1.30、1920×1080 离线诊断环境中的核心渲染、本地演示与本机远程路书。FieldPanel、每日签到多人专服流程、公网 HTTPS 和签名联机仍需在目标环境验证。正式联机前请按服务器要求签名。

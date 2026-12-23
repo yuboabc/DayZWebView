@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>每日签到</title>
+  <link rel="stylesheet" href="../../shared/css/daily-check-in/base.css">
+  <link rel="stylesheet" href="../../shared/css/daily-check-in/theme.css">
+  <link rel="stylesheet" href="../../shared/css/daily-check-in/components.css">
+  <link rel="stylesheet" href="../../shared/css/daily-check-in/animations.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="dz-actions" href="actions.json">
+  <!-- The calendar sets these sources after Repeat. Preload both reward tiers. -->
+  <link rel="preload" as="image" href="images/bandage_ca.paa">
+  <link rel="preload" as="image" href="images/tuna_ca.paa">
+  <link rel="preload" as="image" href="images/cola_ca.paa">
+  <link rel="preload" as="image" href="images/battery_ca.paa">
+  <link rel="preload" as="image" href="images/sewing_ca.paa">
+  <link rel="preload" as="image" href="images/peaches_ca.paa">
+  <link rel="preload" as="image" href="images/tape_ca.paa">
+  <link rel="preload" as="image" href="images/bacon_ca.paa">
+  <link rel="preload" as="image" href="images/knife_ca.paa">
+  <link rel="preload" as="image" href="images/pills_ca.paa">
+  <link rel="preload" as="image" href="images/compass_ca.paa">
+  <link rel="preload" as="image" href="images/leather_ca.paa">
+  <link rel="preload" as="image" href="images/stone_ca.paa">
+  <link rel="preload" as="image" href="images/cleaning_ca.paa">
+</head>
+<body>
+  <template id="day-tile">
+    <button type="button" id="day-$index" class="day" data-action="selectDay" data-value="$index">
+      <span class="day-number">{{cell.$index.date}}</span>
+      <span class="day-state">{{cell.$index.state}}</span>
+      <img id="pic-$index" class="day-art" src="images/supply_ca.paa" alt="">
+      <span class="day-label">{{cell.$index.reward}}</span>
+    </button>
+  </template>
+
+  <main class="check-in" id="calendar">
+    <header class="ridge">
+      <div class="masthead">
+        <div class="kicker"><i></i><span>FIELD SUPPLY</span></div>
+        <h1>{{ui.title}}</h1>
+        <p>{{ui.subtitle}}</p>
+      </div>
+      <div class="tools">
+        <button class="utility" id="rules-toggle" type="button" data-action="toggleRules">签到规则</button>
+        <button class="utility" id="refresh" type="button" data-action="refreshCalendar">刷新</button>
+        <button class="utility" id="close" type="button" data-action="closePanel">关闭  ESC</button>
+      </div>
+    </header>
+
+    <section class="rules" id="rules" hidden>
+      <p>{{ui.rules}}</p>
+    </section>
+    <section class="waiting" id="waiting" hidden>
+      <h2>补给日历</h2>
+      <p>{{loading.message}}</p>
+    </section>
+
+    <div id="dashboard">
+      <div class="columns">
+        <section class="calendar">
+          <div class="calendar-bar">
+            <div class="month-heading">
+              <h2>{{calendar.month}}</h2>
+              <button id="today" class="secondary" type="button" data-action="goToday">回到今天</button>
+            </div>
+            <div class="tabs">
+              <button id="tab-normal" class="tab" type="button" data-action="selectTier" data-value="normal">{{ui.normal}}</button>
+              <button id="tab-premium" class="tab" type="button" data-action="selectTier" data-value="premium">{{ui.premium}}</button>
+            </div>
+          </div>
+          <div class="weekdays">
+            <span>一</span><span>二</span><span>三</span><span>四</span>
+            <span>五</span><span class="weekend">六</span><span class="weekend">日</span>
+          </div>
+          <div class="days" id="days">
+            <!-- A five-week preview for the automatic skeleton. Repeat replaces it before interaction. -->
+            <button disabled></button><button disabled></button><button disabled></button><button disabled></button><button disabled></button><button disabled></button><button disabled></button>
+            <button disabled></button><button disabled></button><button disabled></button><button disabled></button><button disabled></button><button disabled></button><button disabled></button>
+            <button disabled></button><button disabled></button><button disabled></button><button disabled></button><button disabled></button><button disabled></button><button disabled></button>
+            <button disabled></button><button disabled></button><button disabled></button><button disabled></button><button disabled></button><button disabled></button><button disabled></button>
+            <button disabled></button><button disabled></button><button disabled></button><button disabled></button><button disabled></button><button disabled></button><button disabled></button>
+          </div>
+        </section>
+
+        <aside class="details" id="details">
+          <div class="detail-title">
+            <h2>{{selection.date}}</h2>
+            <span class="tag" id="date-tag">{{selection.tag}}</span>
+            <button class="secondary return-calendar" type="button" data-action="returnToCalendar">返回月历</button>
+          </div>
+
+          <article class="reward normal">
+            <div class="reward-info">
+              <div class="reward-art"><img id="normal-art" width="68" height="68" src="images/supply_ca.paa" alt=""></div>
+              <div class="reward-title">
+                <p class="tier">{{ui.normal}}</p>
+                <h3>{{normal.reward}}</h3>
+              </div>
+            </div>
+            <button class="claim" id="claim-normal" type="button" data-action="claimNormal" disabled>{{normal.button}}</button>
+          </article>
+
+          <article class="reward premium">
+            <div class="reward-info">
+              <div class="reward-art"><img id="premium-art" width="68" height="68" src="images/supply_ca.paa" alt=""></div>
+              <div class="reward-title">
+                <p class="tier">{{ui.premium}}</p>
+                <h3>{{premium.reward}}</h3>
+              </div>
+            </div>
+            <button class="claim" id="claim-premium" type="button" data-action="claimPremium" disabled>{{premium.button}}</button>
+          </article>
+
+          <p class="access">{{premium.access}}</p>
+          <div class="progress-group">
+            <div class="progress-title"><strong>本月累计</strong><span>按已签到天数统计</span></div>
+            <div class="progress-row">
+              <span>普通</span>
+              <div class="track"><div id="normal-fill" class="fill"></div></div>
+              <span class="count">{{normal.progress}}</span>
+            </div>
+            <div class="progress-row">
+              <span>高级</span>
+              <div class="track"><div id="premium-fill" class="fill"></div></div>
+              <span class="count">{{premium.progress}}</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+      <footer>
+        <div class="feedback" id="feedback"><i></i><span>{{notice.text}}</span></div>
+        <div class="reset"><span>下次刷新</span><strong>{{reset.time}}</strong></div>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>

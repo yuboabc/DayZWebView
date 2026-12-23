@@ -1,0 +1,4 @@
+.claim, .utility, .secondary, .tab {
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+.fill { transition: width 260ms ease-out; }

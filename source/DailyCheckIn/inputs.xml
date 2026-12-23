@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<modded_inputs>
+    <inputs>
+        <actions>
+            <input name="UADCRDailyCheckIn" loc="打开每日签到" />
+        </actions>
+        <sorting name="DailyCheckIn" loc="每日签到">
+            <input name="UADCRDailyCheckIn" />
+        </sorting>
+    </inputs>
+    <preset>
+        <input name="UADCRDailyCheckIn"><btn name="kLMenu"><btn name="kJ" /></btn></input>
+    </preset>
+</modded_inputs>

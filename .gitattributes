@@ -1,0 +1,20 @@
+* text=auto eol=lf
+*.c text
+*.cpp text
+*.layout text
+*.xml text
+*.ps1 text
+*.py text
+*.md text
+*.html text
+*.css text
+*.json text
+*.yaml text
+$PBOPREFIX$ -text
+*.paa binary
+*.pbo binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.mp4 binary

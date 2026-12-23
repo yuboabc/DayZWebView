@@ -1,0 +1,12 @@
+EditBoxWidgetClass DZWebEdit {
+ position 0 0
+ size 1 28
+ hexactpos 1
+ vexactpos 1
+ hexactsize 1
+ vexactsize 1
+ style ServerBrowser
+ "limit visible" 1
+ "exact text" 0
+ font "gui/fonts/sdf_NotoSansCJK-Light28"
+}

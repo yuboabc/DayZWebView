@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>值班登记</title>
+  <link rel="stylesheet" href="../../shared/css/base.css">
+  <link rel="stylesheet" href="../../shared/css/theme.css">
+  <link rel="stylesheet" href="../../shared/css/components.css">
+  <link rel="stylesheet" href="../../shared/css/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <template id="shift-row">
+    <div class="shift-row">
+      <input type="checkbox" id="shift-$index" name="shift" value="$index" onchange="editDuty">
+      <label for="shift-$index">{{shift.$index.name}}</label>
+    </div>
+  </template>
+
+  <form id="schedule" class="card duty-page" onsubmit="submitDuty">
+    <header class="duty-header">
+      <h1>值班登记</h1>
+      <button id="exit" class="btn" type="button" data-action="closePanel">关闭</button>
+    </header>
+    <label for="alias">呼号</label>
+    <input id="alias" class="text-input" type="text" name="alias"
+           placeholder="请输入呼号" maxlength="16" oninput="editDuty">
+    <h2>可选班次</h2>
+    <section id="shifts"></section>
+    <p id="status">{{duty.status}}</p>
+    <footer class="duty-footer">
+      <button id="clear" class="btn" type="button" data-action="resetDuty">重置</button>
+      <button id="save" class="btn btn-primary" type="submit">确认登记</button>
+    </footer>
+  </form>
+</body>
+</html>
