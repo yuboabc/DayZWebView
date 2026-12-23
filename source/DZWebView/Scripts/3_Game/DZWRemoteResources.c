@@ -20,6 +20,9 @@ class DZWRemoteResources
     protected static int s_Serial;
 
     string Origin;
+    string URL;
+    DZWPageCache Cache;
+    ref array<ref DZWCacheLease> Leases = new array<ref DZWCacheLease>;
     ref array<ref DZWRemoteLink> Links = new array<ref DZWRemoteLink>;
     ref array<string> Images = new array<string>;
     ref map<string, string> Files = new map<string, string>;
@@ -27,14 +30,14 @@ class DZWRemoteResources
     ref DZWRemoteActions Rules;
     bool Sealed;
 
-    void ~DZWRemoteResources()
+    void SetSize(string file, int width, int height)
     {
-        // All filenames are generated locally. No path from the server is used
-        // for disk I/O. Release only the textures owned by this document.
-        foreach (string file : Files)
+        if (width > 0 && height > 0 && width <= 16384 && height <= 16384)
         {
-            if (FileExist(file))
-                DeleteFile(file);
+            DZWImageSize size = new DZWImageSize;
+            size.Width = width;
+            size.Height = height;
+            Sizes.Set(file, size);
         }
     }
 
@@ -108,8 +111,15 @@ class DZWRemoteResources
         if (Sealed || Images.Count() >= MAX_IMAGES)
             return "";
 
-        s_Serial++;
-        string cachePath = CACHE + "\\page_" + s_Serial.ToString() + "_ca.paa";
+        string cachePath;
+        if (Cache)
+            cachePath = Cache.ResolveImage(path, this);
+        else
+        {
+            s_Serial++;
+            cachePath = CACHE + "\\page_" + s_Serial.ToString() + "_ca.paa";
+            Leases.Insert(DZWCacheLease.Acquire(cachePath, false));
+        }
         Files.Insert(path, cachePath);
         Images.Insert(path);
         return cachePath;

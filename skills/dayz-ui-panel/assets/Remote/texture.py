@@ -10,10 +10,10 @@ def tag(label, value):
     return b"GGAT" + label + struct.pack("<I", len(value)) + value
 
 
-def encode_paa(path):
+def encode_paa(source_file):
     from PIL import Image, ImageOps, ImageStat
 
-    with Image.open(path) as src:
+    with Image.open(source_file) as src:
         if src.width * src.height > 16 * 1024 * 1024:
             raise ValueError("Image exceeds 16 megapixels")
         img = ImageOps.exif_transpose(src).convert("RGBA")
@@ -54,15 +54,21 @@ def encode_paa(path):
     return bytes(header + levels + bytes(6)), source
 
 
-@lru_cache(maxsize=12)
 def transport(path: Path, modified_ns: int, size: int):
-    """Cache by file revision. A published image change takes effect on reload."""
-    if path.suffix.lower() == ".paa":
-        if size > 2097152:
+    """Compatible entry point for tools exporting static .dzw.json files."""
+    return transport_bytes(path.suffix.lower(), path.read_bytes())
+
+
+# Key conversions by the actual content. Replacing a same-size image while
+# preserving its timestamp must not reuse an old texture.
+@lru_cache(maxsize=24)
+def transport_bytes(suffix: str, data: bytes):
+    if suffix == ".paa":
+        if len(data) > 2097152:
             raise ValueError("PAA exceeds 2 MiB")
-        raw, (width, height) = path.read_bytes(), (0, 0)
+        raw, (width, height) = data, (0, 0)
     else:
-        raw, (width, height) = encode_paa(path)
+        raw, (width, height) = encode_paa(BytesIO(data))
     if raw[:4] not in (b"\x01\xffGG", b"\x05\xffGG"):
         raise ValueError("Expected a DXT1 or DXT5 PAA")
     padded = raw + bytes(-len(raw) % 4)

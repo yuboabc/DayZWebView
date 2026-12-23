@@ -62,7 +62,7 @@ m_Notice = null;
 
 | 需求 | 使用方式 |
 | --- | --- |
-| 加载自己的页面 | `LoadFile` 读取带本地样式表的文件。小型弹窗用 `LoadHTML`。受控远程页面用 `LoadURL` 和 `GetOnURLLoaded`，详见 [远程页面](REMOTE.md) |
+| 加载自己的页面 | `LoadFile` 读取带本地样式表的文件。小型弹窗用 `LoadHTML`。远程页面用 `LoadURL` 和 `GetOnURLLoaded`。配套服务支持[持久缓存与按文件更新](REMOTE.md#持久缓存和按文件更新)。保持页面 URL 稳定，重复调用 `LoadURL` 检查更新，`Refresh` 只重绘 |
 | 修改中文和动态列表 | `SetData` 配合 `{{key}}`。普通叶子用 `SetText`。`<template>` 配合 `Repeat` 和 `$index`，片段替换用 `SetInnerHTML` |
 | 查节点、改样式 | `QueryIDs(".item")` 返回 ID 数组。`SetClass("item0", "selected", true)` 只改一个类。`SetStyleProperty` 更新一个声明。需要读取原生外框时才用 `GetWidgetById` |
 | 响应点击 | `data-action="save"` 配合 `RegisterAction("save", ScriptCaller.Create(OnSave))`。读取 `e.Argument` 获取 data-value，`e.Value` 获取控件值 |

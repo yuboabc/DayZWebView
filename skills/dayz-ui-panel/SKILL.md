@@ -1,6 +1,6 @@
 ---
 name: dayz-ui-panel
-description: 在 DayZ Mod 中新建、改造、接入或修复游戏内 UI 面板、菜单、HUD、弹窗时使用。包括上下文已明确是 DayZ 的交易面板、背包界面、任务列表等需求，即使用户没有提到 DZWebView。用于 DZWebView 的 HTML/CSS 布局、动效、Enforce Script 交互和 LoadURL 远程页面下发（CSS、图片、JSON 动作、骨架屏），也适用于排查相关显示、事件和接入问题。普通网站、游戏外管理后台、纯服务端逻辑和模型动画不适用。
+description: 在 DayZ Mod 中新建、改造、接入或修复游戏内 UI 面板、菜单、HUD、弹窗时使用。包括上下文已明确是 DayZ 的交易面板、背包界面、任务列表等需求，即使用户没有提到 DZWebView。用于 DZWebView 的 HTML/CSS 布局、动效、Enforce Script 交互和 LoadURL 远程页面下发（CSS、图片、JSON 动作、骨架屏、持久缓存和增量更新），也适用于排查相关显示、事件和接入问题。普通网站、游戏外管理后台、纯服务端逻辑和模型动画不适用。
 ---
 
 # DayZ 游戏内 UI 面板
@@ -33,6 +33,7 @@ description: 在 DayZ Mod 中新建、改造、接入或修复游戏内 UI 面�
 | 调用接口 | [脚本 API](references/API.md) 和 [机器可读签名](references/api.json)。按 `methods[].name` 找参数、默认值及用例。`lifecycle` 为构造与析构，`internalHooks` 由引擎或组件调度 |
 | 页面和动态数据 | [HTML](references/HTML.md)。文件页面用 `LoadFile`，字符串用 `LoadHTML`。文本绑定用 `SetData`，重复列表用 `template`、`$index` 和 `Repeat`。动态属性使用专用 API |
 | 远程 HTML、CSS、图片、加载动效和交互配置 | 先读 [远程页面和动作协议](references/REMOTE.md)。参考 [本机后端模板](assets/Remote/)、[页面](assets/Remote/gui/pages/expedition/index.html) 和 [actions.json](assets/Remote/gui/pages/expedition/actions.json)。`LoadURL` 自动显示骨架屏，图片需要同源 `.dzw.json` 响应，配置只控制 UI，业务由已注册的宿主动作处理 |
+| 跨重启缓存、更新和离线恢复 | 确认核心包含 `DZWPageCache`，站点支持[版本清单](references/REMOTE.md#持久缓存和按文件更新)。保持入口 URL 稳定，重新 `LoadURL` 检查更新。`Refresh` 仅重绘。只缓存公开资源，业务数据由宿主重新同步 |
 | 点击、表单、焦点、切页 | [事件与表单](references/EVENTS.md)。用 `data-action`、`RegisterAction` 和 `ScriptCaller.Create` 绑定 `void Handler(DZWebEvent e)`。动作参数取 `e.Argument`，输入取 `e.Value`，勾选取 `e.Checked` |
 | 视觉、响应式、中文裁剪 | [CSS 支持表](references/CSS.md)。按宿主视口安排 Flex/Grid、滚动、字号和行高。圆角背景不会自动把所有子控件裁成圆角 |
 | 缩放、呼吸灯、过渡、关键帧 | [动画与变换](references/ANIMATION.md)。先确认属性可插值，优先用 CSS 驱动并由脚本切类。避免逐帧重建页面 |

@@ -24,6 +24,12 @@ DZWebView  |  DayZ 1.30
   在客户端按左 Alt + J。成功领取会实际发放物品并保存记录。配置见 source\DailyCheckIn\README.md。
   正式站点请把专服 $profile:DailyCheckIn\settings.json 的 PageURL 改成玩家能访问的可信地址。
 
+远程缓存
+  升级核心 PBO 和资源服务后重启对应进程，页面地址保持不变。
+  每次打开先检查清单，客户端在 $profile:DZWebView 中跨关闭和重启保留公开资源。
+  只下载新增、变更或本地缺失的文件。资源服务不可用时可恢复上次完整页面。
+  同一界面刷新失败会保留当前操作。玩家资格、记录和发奖仍由在线的 DayZ 专服处理。
+
 接入自己的 Mod
   只需加载 Addons\DZWebView.pbo。将 "DZWebView" 加入自己的 CfgPatches.requiredAddons[]。
   Addons\DZWebViewDemo.pbo 提供演示菜单和按键，可按需移出 Addons 目录。

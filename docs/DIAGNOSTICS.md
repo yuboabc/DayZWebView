@@ -19,6 +19,22 @@
 
 尚未确认真实中文输入法选词、物理 Home/Esc 键完整输入链路、持续拖动滚动条的全过程、公网 HTTPS 和签名联机环境。已确认游戏读到 Home/Esc 键名和绑定，诊断任务直接打开菜单。原版诊断日志仍有启动时的 `PluginConfigDebugProfile` 注册提示和退出时的 `BunkerBroadcastManager` 泄漏记录。
 
+### 远程资源缓存实测
+
+用 1920×1080 的 DayZDiag 离线任务加载打包后的核心，在隔离端口运行示例服务。以游戏日志、HTTP 访问日志、客户端 profile 中的索引与纹理文件、窗口截图相互核对。
+
+| 操作 | 结果 |
+| --- | --- |
+| 空缓存打开路书和签到页 | 路书 1 份清单加 8 个资源，签到 1 份清单加 23 个资源 |
+| 销毁视图后重建，退出客户端后使用同一 profile 再启动 | 两页分别命中 8/8、23/23，各只请求 1 份清单 |
+| 分别修改 HTML、CSS、JSON 和同名 PAA | 每次只请求清单和更新的 1 个文件。CSS 高度和实际图像跟随更新，动作文案在重启后保留 |
+| 停止资源服务后重启 | 两页都从上次完整缓存恢复。恢复服务再修改动作配置，客户端只下载该配置 |
+| 刷新时返回不支持的动作版本 | 报错并保留现有页面。恢复原配置后 23 个资源仍全部命中 |
+
+此处签到页通过核心直接加载公开资源。领取、角色状态、资格校验和专服发奖未在本轮离线任务中测试。
+
+复现时先启动资源服务，使用 `-Scenario Remote` 启动一个新编号的任务。打开后可在该次 `profiles` 下依次建立 `reopen.txt`、`daily.txt`、`reload.txt`、`query.txt`，分别重建路书视图、加载签到资源、重新加载路书和访问带查询参数的页面。每步等日志出现 `[DZWNET] reply`，查看 `[DZWebView] cache hits=… downloads=… fallback=…`。其中下载数不含清单。建立 `quit.txt` 后等待退出。第二次启动时用新 `-Run` 编号并指定 `-ProfileRun` 为第一次的编号，即可在原 profile 上检查跨重启缓存。自动远程任务还支持 `-RemotePort` 指定独立服务端口，演示菜单的地址仍为 18647。
+
 ### 可选的本地复现
 
 [启动脚本](../tools/diagnostic/Start-DZWebView.ps1) 从 `dist/@DZWebView/Addons/` 取两份 PBO。请先在仓库根目录执行完整构建，或把 `runtime/@DZWebView/Addons/` 复制到这个输出位置。还需要安装好的 DayZ 及其诊断客户端。只在手动调用时启动，使用独立的任务和 profiles。每次选用新的运行编号。默认自动进入演示，加 `-Manual` 可改为自行打开。以下示例需要把安装目录替换为本机路径。
@@ -46,7 +62,7 @@
 
 - [变换](../source/DZWebView/Scripts/3_Game/DZWTransform.c) · [时序](../source/DZWebView/Scripts/3_Game/DZWTiming.c) · [贝塞尔与弹性](../source/DZWebView/Scripts/3_Game/DZWCurve.c) · [关键帧解析](../source/DZWebView/Scripts/3_Game/DZWKeyframes.c) · [动画播放](../source/DZWebView/Scripts/3_Game/DZWAnimation.c) · [属性插值](../source/DZWebView/Scripts/3_Game/DZWAppearance.c)
 
-- [HTML 解析](../source/DZWebView/Scripts/3_Game/DZWHTMLParser.c) · [节点、文本和数据绑定](../source/DZWebView/Scripts/3_Game/DZWDocument.c) · [REST 与图片加载](../source/DZWebView/Scripts/3_Game/DZWPageRequest.c) · [资源路径](../source/DZWebView/Scripts/3_Game/DZWRemoteResources.c) · [动作配置](../source/DZWebView/Scripts/3_Game/DZWRemoteActions.c) · [骨架屏](../source/DZWebView/Scripts/3_Game/DZWLoading.c)
+- [HTML 解析](../source/DZWebView/Scripts/3_Game/DZWHTMLParser.c) · [节点、文本和数据绑定](../source/DZWebView/Scripts/3_Game/DZWDocument.c) · [REST 与图片加载](../source/DZWebView/Scripts/3_Game/DZWPageRequest.c) · [资源路径](../source/DZWebView/Scripts/3_Game/DZWRemoteResources.c) · [文件版本与缓存](../source/DZWebView/Scripts/3_Game/DZWPageCache.c) · [动作配置](../source/DZWebView/Scripts/3_Game/DZWRemoteActions.c) · [骨架屏](../source/DZWebView/Scripts/3_Game/DZWLoading.c)
 - [样式表与生成内容](../source/DZWebView/Scripts/3_Game/DZWStyleSheet.c) · [选择器](../source/DZWebView/Scripts/3_Game/DZWSelector.c) · [样式](../source/DZWebView/Scripts/3_Game/DZWStyle.c) · [单位与颜色](../source/DZWebView/Scripts/3_Game/DZWUnits.c) · [媒体条件](../source/DZWebView/Scripts/3_Game/DZWMedia.c)
 - [布局](../source/DZWebView/Scripts/3_Game/DZWLayout.c) · [文字测量](../source/DZWebView/Scripts/3_Game/DZWMeasure.c) · [Flex](../source/DZWebView/Scripts/3_Game/DZWFlexLine.c) · [Grid](../source/DZWebView/Scripts/3_Game/DZWGrid.c) · [表格](../source/DZWebView/Scripts/3_Game/DZWTable.c)
 - [原生控件](../source/DZWebView/Scripts/3_Game/DZWVisual.c) · [背景和圆角](../source/DZWebView/Scripts/3_Game/DZWBackground.c) · [渐变](../source/DZWebView/Scripts/3_Game/DZWGradient.c) · [图片](../source/DZWebView/Scripts/3_Game/DZWImage.c) · [阴影](../source/DZWebView/Scripts/3_Game/DZWShadow.c) · [过渡](../source/DZWebView/Scripts/3_Game/DZWTransition.c)

@@ -1,7 +1,7 @@
 // Isolated 1920x1080 offline exercise for tools/remote/serve.py.
 class DZWNetMission : MissionGameplay
 {
-    protected static const string HOME = "http://127.0.0.1:18647/gui/pages/expedition/";
+    protected static const string HOME = "http://127.0.0.1:18647/gui/pages/";
     protected Widget m_Root;
     protected Widget m_Host;
     protected ref DZWebView m_View;
@@ -45,10 +45,15 @@ class DZWNetMission : MissionGameplay
         GetHud().ShowQuickbarUI(false);
         m_Root = g_Game.GetWorkspace().CreateWidgets("DZWebViewDemo/gui/radio.layout");
         m_Host = m_Root.FindAnyWidget("RadioHost");
+        OpenView();
+    }
+
+    void OpenView()
+    {
         m_View = new DZWebView(m_Host);
         m_View.RegisterAction("acceptRoute", ScriptCaller.Create(Accept));
         m_View.GetOnURLLoaded().Insert(Loaded);
-        Load("index.html?source=dayz#top");
+        Load("index.html");
     }
 
     override void OnUpdate(float timeslice)
@@ -62,7 +67,10 @@ class DZWNetMission : MissionGameplay
     {
         m_Start = g_Game.GetTime();
         m_Worst = 0;
-        bool started = m_View.LoadURL(HOME + path);
+        string address = HOME + "expedition/" + path;
+        if (path == "daily-check-in/index.html")
+            address = HOME + path;
+        bool started = m_View.LoadURL(address);
         PrintFormat("[DZWNET] start=%1 path=%2 reason=%3",started,path,m_View.GetLastError());
         m_View.SetData("host.name", "切尔纳鲁斯");
     }
@@ -84,6 +92,11 @@ class DZWNetMission : MissionGameplay
     {
         m_View.Refresh();
         PrintFormat("[DZWNET] route=%1 title=%2 status=%3 class=%4 note=%5",m_View.GetText("route"),m_View.GetText("region"),m_View.GetText("status"),m_View.GetAttribute("plan","class"),m_View.IsChecked("night"));
+        if (m_View.GetWidgetById("calendar"))
+        {
+            PrintFormat("[DZWNET] daily title=%1 rule=%2",m_View.GetText("tab-normal"),m_View.GetAttribute("rules-toggle","class"));
+            return;
+        }
         Widget hero = m_View.GetWidgetById("hero");
         if (!hero)
             return;
@@ -139,6 +152,16 @@ class DZWNetMission : MissionGameplay
         if (!m_View)
             return;
 
+        if (Take("reopen"))
+        {
+            m_View.Destroy();
+            m_View = null;
+            OpenView();
+        }
+        if (Take("daily"))
+            Load("daily-check-in/index.html");
+        if (Take("query"))
+            Load("index.html?source=dayz#top");
         if (Take("reload"))
             Load("index.html");
         if (Take("cancel"))

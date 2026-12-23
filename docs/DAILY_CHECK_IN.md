@@ -8,10 +8,14 @@
 
 1. `MissionGameplay.OpenDailyCheckIn()` 打开菜单 `82370143`。控制器在 `DailyCheckIn/gui/layouts/webview.layout` 中找到 `DCIHost`，持有 `ref DZWebView`，注册回调，订阅 `GetOnURLLoaded()`，向专服发起 `READ`。
 2. 专服读取本人当月记录，返回 `DCRCheckInState`，其中包含 `PageURL`、日期、距离次日的秒数、本人资格与奖励展示数据。客户端在 `Receive` 中调用 `LoadURL(m_State.PageURL)`。页面、CSS、动作与图片走 HTTP，业务数据走 DayZ RPC。
-3. 立即受理失败时读取 `GetLastError()`。异步完成由 `OnPageLoaded(bool success, string reason)` 接收。首次失败显示本地重试界面，刷新失败时用已有页面展示最新业务状态。
+3. 立即受理失败时读取 `GetLastError()`。异步完成由 `OnPageLoaded(bool success, string reason)` 接收。首次打开时资源服务不可达，若本地已有完整缓存则用缓存建立页面，无可用版本时显示本地重试界面。刷新失败时用已有页面展示最新业务状态。
 4. 加载成功后，通过 `Repeat("days", "day-tile", cells)` 建立 28、35 或 42 个格子，替换预排版用的五周占位。`cells` 是完整周的格子总数。`$index` 从 0 开始，月初偏移由 `FirstColumn` 计算，不能把格子序号当成日号。
 5. 点击领取时，客户端只发送请求编号、档位和预期日期。专服校验发送者、角色状态、日期、资格和本月领取记录，用自己的奖励表选物品。物品创建不全或保存失败时会撤回本次创建的物品。结果返回后重新绑定状态。切换档位和正常领取都无需重新下载网页。
 6. 关闭菜单会取消加载，清理时解除回调并释放视图。RPC 编号为 `87245160`、`87245161`，合并到已有项目时注意菜单和 RPC 编号冲突。
+
+## 复用远程资源
+
+同一 `PageURL` 每次 `LoadURL` 都先取清单，只下载变化或缺失的文件。配套示例页面含 1 个 HTML、5 个 CSS、1 个动作 JSON 和 16 张图片。关闭界面、重启游戏后可以复用同一 profile 下的全部 23 项。检查入口版本请点面板的刷新按钮，脚本里的 `Refresh()` 本身只做重绘。只有专服返回本人最新状态和 `PageURL` 后，菜单才会尝试加载界面。资源服务离线时仍需连接 DayZ 专服。
 
 ## 改界面时要保持一致的名字
 

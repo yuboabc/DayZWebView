@@ -44,7 +44,7 @@ view.Show(false);
 
 ### `void Refresh()`
 
-立即合并并处理待刷新的样式、布局和绘制。没有页面或视口为零时无法绘制。连续赋值后需要立即测量、分隔两次动画状态时才手动调用。
+立即合并并处理待刷新的样式、布局和绘制。检查远程版本请重新调用 LoadURL。没有页面或视口为零时无法绘制。连续赋值后需要立即测量、分隔两次动画状态时才手动调用。
 
 ```cpp
 view.Refresh();
@@ -60,7 +60,7 @@ bool active = view.IsAnimating();
 
 ### `void Destroy()`
 
-终止该实例，解绑 GUI 更新、请求和事件，移除视口，清空页面与动作。显式关闭后释放引用，不再复用该实例。
+终止该实例，解绑 GUI 更新、请求和事件，移除视口，清空页面与动作。已提交的磁盘缓存保留。显式关闭后释放引用，不再复用该实例。
 
 ```cpp
 view.Destroy();
@@ -94,7 +94,7 @@ string reason = view.GetLastError();
 
 ### `ScriptInvoker GetOnURLLoaded()`
 
-返回本视图复用的 ScriptInvoker。在发起请求前订阅一次，回调为 void OnPageLoaded(bool success, string reason)。需要提前退订时对同一对象调用 Remove(OnPageLoaded)。
+返回本视图复用的 ScriptInvoker。在发起请求前订阅一次，回调为 void OnPageLoaded(bool success, string reason)。成功表示页面就绪，包括打开时从本地完整缓存恢复。需要提前退订时对同一对象调用 Remove(OnPageLoaded)。
 
 ```cpp
 view.GetOnURLLoaded().Insert(OnPageLoaded);
@@ -102,7 +102,7 @@ view.GetOnURLLoaded().Insert(OnPageLoaded);
 
 ### `bool LoadURL(string url)`
 
-异步 GET。只接受以小写 http:// 或 https:// 开头且有主机的绝对地址，忽略片段。true 表示已受理，完成结果看回调。立即失败返回 false 并记录错误，不会再触发该次回调。自动显示骨架屏，已有内容时只加顶部加载条。同源样式、动作配置和图片就绪后才切换页面。详见远程页面章节。
+异步 GET。只接受以小写 http:// 或 https:// 开头且有主机的绝对地址，忽略片段。true 表示已受理，完成结果看回调。立即失败返回 false 并记录错误，不会再触发该次回调。自动显示骨架屏，已有内容时只加顶部加载条。同源样式、动作配置和图片就绪后才切换页面。支持清单的服务会按文件版本增量下载并跨重启复用缓存。打开失败可回退到同 URL 的完整缓存，同页刷新失败保留当前状态。详见远程页面章节。
 
 ```cpp
 bool started = view.LoadURL("https://example.org/panel");

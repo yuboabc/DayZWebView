@@ -6,6 +6,8 @@ param(
     [ValidateSet(1920)][int]$Width = 1920,
     [ValidateSet(1080)][int]$Height = 1080,
     [ValidateSet('Local','Remote','Image')][string]$Scenario = 'Local',
+    [ValidateRange(1,65535)][int]$RemotePort = 18647,
+    [ValidatePattern('^v[0-9]{2,4}$')][string]$ProfileRun,
     [switch]$Manual,
     [switch]$TraceUI,
     [switch]$PackCore,
@@ -19,6 +21,20 @@ $base = Join-Path $root $Run
 $cwd = Join-Path $root 'run'
 $game = Get-Item -LiteralPath (Join-Path $DayZPath 'DayZDiag_x64.exe')
 $profiles = Join-Path $base 'profiles'
+if ($ProfileRun) {
+    $previous = Join-Path $root $ProfileRun
+    $profiles = Join-Path $previous 'profiles'
+    if (!(Test-Path -LiteralPath $profiles -PathType Container)) { throw 'Missing previous diagnostic profile' }
+    foreach ($dir in $previous, $profiles, "$profiles\DZWebView") {
+        if ((Test-Path -LiteralPath $dir) -and ((Get-Item -LiteralPath $dir -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Linked profile: $dir"
+        }
+    }
+    if (Get-CimInstance Win32_Process -Filter "Name='DayZDiag_x64.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($profiles) }) {
+        throw 'Close the previous diagnostic client before reusing its profile'
+    }
+    if ((Test-Path -LiteralPath "$profiles\manual.txt") -ne [bool]$Manual) { throw 'Use the same manual mode for both runs' }
+}
 $mod = Join-Path $base '@DZWeb'
 $pkg = Join-Path $mod 'Addons'
 $mission = Join-Path $base 'WebView.ChernarusPlus'
@@ -50,7 +66,11 @@ foreach ($file in 'steam_appid.txt', 'dayz.gproj', 'DayZSetting.xml') {
 }
 $entry = @{ Local='init.c'; Remote='Remote.c'; Image='RemoteImage.c' }[$Scenario]
 Copy-Item -LiteralPath "$PSScriptRoot\$entry" -Destination "$mission\init.c"
-if ($Manual) { New-Item -ItemType File -Path "$profiles\manual.txt" | Out-Null }
+if ($RemotePort -ne 18647 -and $Scenario -eq 'Remote') {
+    $code = [IO.File]::ReadAllText("$mission\init.c")
+    [IO.File]::WriteAllText("$mission\init.c", $code.Replace('127.0.0.1:18647', "127.0.0.1:$RemotePort"))
+}
+if ($Manual -and !$ProfileRun) { New-Item -ItemType File -Path "$profiles\manual.txt" | Out-Null }
 foreach ($name in 'DZWebView', 'DZWebViewDemo') {
     Copy-Item -LiteralPath "$project\dist\@DZWebView\Addons\$name.pbo" -Destination $pkg
 }

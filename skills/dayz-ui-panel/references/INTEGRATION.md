@@ -37,7 +37,9 @@ if (!m_WebView.LoadFile("FieldPanel/gui/pages/duty/index.html") || !m_WebView.Re
 
 ## 远程面板
 
-先检查现有核心是否含 `DZWLoading` 和 `DZWRemoteResources`。旧版也有 `LoadURL`，但只能读取 HTML。需要远程资源时使用配套核心，确保只加载一份。用独立视图加载宿主指定的可信地址。入口示例、同源 CSS、纹理响应和动作协议见 [远程页面](REMOTE.md)。按项目实际 URL 配置，`127.0.0.1` 只适用于同机调试。
+核对所用版本。外链与图片需要 `DZWRemoteResources`，自动骨架屏需要 `DZWLoading`，跨重启缓存和增量更新还需要 `DZWPageCache` 与服务端清单。需要远程资源时使用配套核心，确保只加载一份。用独立视图加载宿主指定的可信地址。入口示例、同源 CSS、纹理响应和动作协议见 [远程页面](REMOTE.md)。按项目实际 URL 配置，`127.0.0.1` 只适用于同机调试。
+
+每次需要检查服务端资源更新时，用稳定的入口地址重新调用 `LoadURL`。新服务会先返回 `__dzw_manifest=1` 清单，客户端只下载新增、修改或本地缺失的文件。回调 `success=true` 也可能表示旧缓存已恢复，不能据此认定业务数据已更新。保留服务端状态请求，避免把玩家数据或凭据放入缓存。详见[持久缓存和按文件更新](REMOTE.md#持久缓存和按文件更新)。
 
 ## 使用完整 FieldPanel 示例
 

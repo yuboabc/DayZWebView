@@ -19,6 +19,7 @@
 - [动画](docs/ANIMATION.md) 过渡、缩放、循环、关键帧和缓动。
 - [绘制](docs/RENDERING.md) 渐变、圆角、帧更新和性能。
 - [远程协议](docs/REMOTE.md) LoadURL、自动骨架屏、同源 CSS、.dzw.json、actions.json、emit。
+- [持久缓存和更新](docs/REMOTE.md#持久缓存和按文件更新) DZWPageCache、__dzw_manifest、__dzw_v、文件复用、离线恢复。业务信息由宿主单独同步。
 - [排错](docs/TROUBLESHOOTING.md) 脚本、页面、布局和事件。
 - [诊断范围](docs/DIAGNOSTICS.md) 已有实机记录与未覆盖环境。
 

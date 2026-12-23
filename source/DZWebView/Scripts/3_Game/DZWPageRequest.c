@@ -33,7 +33,7 @@ class DZWAssetRequest : RestCallback
         if ((Texture && dataSize > 6291456) || (!Texture && dataSize > 1048576))
             Parent.ResourceFailed(Path, "Response exceeds resource limit");
         else
-            Parent.ResourceReady(Path, data, Document);
+            Parent.ResourceReady(Path, data, Document, Texture);
     }
 
     override void OnError(int errorCode)
@@ -73,13 +73,21 @@ class DZWPageRequest
     protected int m_Next;
     protected ref map<string, ref DZWAssetRequest> m_Window = new map<string, ref DZWAssetRequest>;
 
-    bool Start(DZWebView view, string origin, string path, map<string, string> data)
+    protected ref DZWPageCache m_Cache;
+    protected bool m_Probing;
+    protected bool m_SamePage;
+    protected int m_Downloads;
+
+    bool Start(DZWebView view, string origin, string path, map<string, string> data, bool samePage)
     {
         Owner = view;
         m_Data = data;
+        m_SamePage = samePage;
+        m_Cache = new DZWPageCache(origin, path, view.GetRoot());
         Page = new DZWDocument;
         Page.Remote = new DZWRemoteResources;
         Page.Remote.Origin = origin;
+        Page.Remote.URL = origin + path;
         RestApi api = GetRestApi();
         if (!api)
             api = CreateRestApi();
@@ -88,48 +96,126 @@ class DZWPageRequest
 
         m_Path = path;
         m_PagePath = path;
-        return m_Context && Fetch(path, false, true);
+        m_Probing = true;
+        if (m_Context && Fetch(path, false, true))
+            return true;
+
+        if (m_Cache.CanRestore() && !m_SamePage)
+        {
+            m_Probing = false;
+            UsePrevious("Cannot start REST request");
+            return true;
+        }
+        return false;
     }
 
     protected bool Fetch(string path, bool texture, bool document = false)
     {
+        string url = path;
+        if (texture)
+            url = DZWRemoteResources.TransportPath(path);
+        if (m_Probing)
+            url = DZWPageCache.Parameter(url, "__dzw_manifest", "1");
+        else if (Page.Remote.Cache)
+        {
+            string revision = m_Cache.Revision(path);
+            if (m_Cache.Offline || revision == "")
+                return false;
+            url = DZWPageCache.Parameter(url, "__dzw_v", revision);
+            m_Downloads++;
+        }
+
         DZWAssetRequest request = new DZWAssetRequest;
         request.Path = path;
         request.Parent = this;
         request.Texture = texture;
         request.Document = document;
         m_Window.Set(path, request);
-        return m_Context.GET(request, path) < ERestResultState.EREST_ERROR;
+        return m_Context.GET(request, url) < ERestResultState.EREST_ERROR;
     }
 
     void ResourceFailed(string path, string reason)
     {
-        if (Owner)
-            Owner.FinishRequest(this, path + ": " + reason);
+        if (!Owner)
+            return;
+        if (m_Probing)
+        {
+            m_Probing = false;
+            m_Window.Remove(path);
+            // Endpoints that reject unknown query parameters still get their
+            // original LoadURL request when no manifest has been used before.
+            if (!m_Cache.CanRestore() && Fetch(path, false, true))
+                return;
+        }
+        m_Path = path;
+        Fail(reason);
     }
 
-    void ResourceReady(string path, string data, bool document)
+    void ResourceReady(string path, string data, bool document, bool texture)
     {
         if (data.IndexOf("﻿") == 0)
             data = DZWSource.Slice(data, 3, data.Length() - 3);
-        if (document)
+        if (m_Probing)
         {
+            m_Probing = false;
             m_Window.Remove(path);
-            if (data == "")
+            // Ordinary static servers ignore the query and send the markup.
+            // Only an explicit DZWCache response opts a server into persistence.
+            if (data.Trim().IndexOf("{") == 0)
             {
-                Fail("Empty HTTP response");
-                return;
-            }
-            DZWHTMLParser parser = new DZWHTMLParser;
-            if (!parser.Parse(Page, data, "", m_Data, true, DZWRemoteResources.FolderOf(path)))
-            {
-                Fail(Page.Error);
+                if (!m_Cache.Begin(data, path))
+                {
+                    Fail("Invalid DZWebView manifest");
+                    return;
+                }
+                Page.Remote.Cache = m_Cache;
+                LoadDocument();
                 return;
             }
         }
-        else
-            m_Text.Set(path, data);
+        else if (Page.Remote.Cache && !texture && !m_Cache.StoreText(path, data))
+        {
+            ResourceFailed(path, "Cannot write cached text");
+            return;
+        }
 
+        if (document)
+        {
+            m_Window.Remove(path);
+            ParseDocument(data);
+            return;
+        }
+        m_Text.Set(path, data);
+        Schedule();
+    }
+
+    protected void LoadDocument()
+    {
+        string html;
+        if (m_Cache.ReadText(m_PagePath, html))
+            ParseDocument(html);
+        else if (!Fetch(m_PagePath, false, true))
+            Fail("Cannot obtain HTML revision");
+    }
+
+    protected void ParseDocument(string html)
+    {
+        if (html == "")
+        {
+            Fail("Empty HTTP response");
+            return;
+        }
+        DZWHTMLParser parser = new DZWHTMLParser;
+        if (!parser.Parse(Page, html, "", m_Data, true, DZWRemoteResources.FolderOf(m_PagePath)))
+        {
+            Fail(Page.Error);
+            return;
+        }
+        Schedule();
+    }
+
+    protected void Schedule()
+    {
         if (m_Queued || m_File)
             return;
 
@@ -146,16 +232,27 @@ class DZWPageRequest
         {
             string path;
             if (textures)
-                path = DZWRemoteResources.TransportPath(Page.Remote.Images[m_Next]);
+                path = Page.Remote.Images[m_Next];
             else
                 path = Page.Remote.Links[m_Next].Path;
             m_Next++;
             if (path == "" || m_Window.Contains(path) || (!textures && m_Text.Contains(path)))
                 continue;
 
+            if (Page.Remote.Cache)
+            {
+                if (textures && m_Cache.ImageBytes(path) > 0)
+                    continue;
+                string source;
+                if (!textures && m_Cache.ReadText(path, source))
+                {
+                    m_Text.Set(path, source);
+                    continue;
+                }
+            }
             if (!Fetch(path, textures))
             {
-                ResourceFailed(path, "Cannot start resource request");
+                ResourceFailed(path, "Missing resource revision or request could not start");
                 return false;
             }
         }
@@ -166,6 +263,11 @@ class DZWPageRequest
     {
         Owner = null;
         Loading = null;
+        Detach();
+    }
+
+    protected void Detach()
+    {
         foreach (string path, DZWAssetRequest resource : m_Window)
         {
             if (resource)
@@ -177,6 +279,7 @@ class DZWPageRequest
         {
             g_Game.GetCallQueue(CALL_CATEGORY_GUI).Remove(Advance);
             g_Game.GetCallQueue(CALL_CATEGORY_GUI).Remove(WriteChunk);
+            g_Game.GetCallQueue(CALL_CATEGORY_GUI).Remove(LoadDocument);
         }
         if (m_File && m_File.IsOpen())
             m_File.Close();
@@ -186,9 +289,36 @@ class DZWPageRequest
         Page = null;
     }
 
+    protected void UsePrevious(string reason)
+    {
+        Print("[DZWebView] Using previous complete page: " + reason);
+        string origin = Page.Remote.Origin;
+        Detach();
+        m_Cache.Restore();
+        Page = new DZWDocument;
+        Page.Remote = new DZWRemoteResources;
+        Page.Remote.Origin = origin;
+        Page.Remote.URL = origin + m_PagePath;
+        Page.Remote.Cache = m_Cache;
+        m_Text.Clear();
+        m_Link = 0;
+        m_Image = 0;
+        m_Next = 0;
+        m_TotalBytes = 0;
+        m_Queued = false;
+        m_Path = m_PagePath;
+        g_Game.GetCallQueue(CALL_CATEGORY_GUI).Call(LoadDocument);
+    }
+
     protected void Fail(string reason)
     {
-        if (Owner)
+        if (!Owner)
+            return;
+        // A failed refresh leaves form values and scroll position intact.
+        // Opening a different URL can still restore its own complete snapshot.
+        if (!m_SamePage && m_Cache.CanRestore())
+            UsePrevious(reason);
+        else
             Owner.FinishRequest(this, m_Path + ": " + reason);
     }
 
@@ -256,19 +386,11 @@ class DZWPageRequest
         m_File.Close();
         m_File = null;
         string cachePath = Page.Remote.Files.Get(Page.Remote.Images[m_Image]);
-        if (m_Texture.Width > 0 && m_Texture.Height > 0 && m_Texture.Width <= 16384 && m_Texture.Height <= 16384)
-        {
-            DZWImageSize size = new DZWImageSize;
-            size.Width = m_Texture.Width;
-            size.Height = m_Texture.Height;
-            Page.Remote.Sizes.Set(cachePath, size);
-        }
+        Page.Remote.SetSize(cachePath, m_Texture.Width, m_Texture.Height);
+        if (Page.Remote.Cache)
+            m_Cache.StoreImage(Page.Remote.Images[m_Image], m_Texture);
         m_Texture = null;
-        ImageWidget probe = ImageWidget.Cast(g_Game.GetWorkspace().CreateWidgets("DZWebView/gui/image.layout", Owner.GetRoot()));
-        probe.Show(false);
-        bool loaded = probe.LoadImageFile(0, cachePath);
-        probe.Unlink();
-        if (!loaded)
+        if (!m_Cache.Probe(cachePath))
         {
             Fail("DayZ cannot open the downloaded PAA");
             return;
@@ -295,8 +417,8 @@ class DZWPageRequest
             {
                 if (!m_Text.Contains(link.Path))
                 {
-                    Prefetch(false);
-                    return;
+                    if (!Prefetch(false) || !m_Text.Contains(link.Path))
+                        return;
                 }
                 m_Window.Remove(link.Path);
                 m_Path = link.Path;
@@ -333,17 +455,32 @@ class DZWPageRequest
                 Loading.Preview(Page);
             }
         }
-        if (m_Image < Page.Remote.Images.Count())
+        while (m_Image < Page.Remote.Images.Count())
         {
-            if (m_Image == 0 && !FileExist(DZWRemoteResources.CACHE))
-                MakeDirectory(DZWRemoteResources.CACHE);
+            string path = Page.Remote.Images[m_Image];
+            m_Path = path;
+            if (Page.Remote.Cache)
+            {
+                int stored = m_Cache.ImageBytes(path);
+                if (stored > 0)
+                {
+                    m_TotalBytes += stored;
+                    if (m_TotalBytes > 8388608)
+                    {
+                        Fail("Page textures exceed 8 MiB");
+                        return;
+                    }
+                    m_Image++;
+                    continue;
+                }
+            }
 
-            string path = DZWRemoteResources.TransportPath(Page.Remote.Images[m_Image]);
+            if (!FileExist(DZWRemoteResources.CACHE))
+                MakeDirectory(DZWRemoteResources.CACHE);
             if (!Prefetch(true))
                 return;
             if (m_Text.Contains(path))
             {
-                m_Path = path;
                 m_Window.Remove(path);
                 string body = m_Text.Get(path);
                 m_Text.Remove(path);
@@ -352,6 +489,14 @@ class DZWPageRequest
             return;
         }
 
+        if (Page.Remote.Cache)
+        {
+            m_Cache.Commit(Page.Remote);
+            Page.Remote.Cache = null;
+#ifdef DIAG_DEVELOPER
+            PrintFormat("[DZWebView] cache hits=%1 downloads=%2 fallback=%3", m_Cache.Hits, m_Downloads, m_Cache.Offline);
+#endif
+        }
         Owner.FinishRequest(this, "");
     }
 }

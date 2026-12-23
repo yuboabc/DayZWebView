@@ -32,6 +32,9 @@ Print(string.Format("[FieldPanel] viewport %1 x %2", width, height));
 | `Invalid or undeclared image`、`Cannot load image` | 检查 PAA 或图集是否存在。远程页支持 set: 图集和同源图片，动态换图需要在加载阶段预先声明对应资源 |
 | `REST timeout`、`REST error`、`Empty HTTP response` | 先分清 LoadURL 的立即失败和异步失败。完成回调读取 reason。换页或主动取消后原回调不会继续执行 |
 | 加载停在骨架屏，或刷新仍为旧内容 | 查看 `IsLoading()`、完成回调的 `reason` 和访问日志。HTML、样式表、JSON、图片全部就绪后才会切换 |
+| 重开或重启后仍全量下载 | 确认核心包含 DZWPageCache，服务已重启且保留查询参数。直接请求入口加 `__dzw_manifest=1` 应返回 DZWCache 为 1 的 JSON。检查客户端 profile、完整 URL、索引和资源文件是否保持不变 |
+| `Invalid DZWebView manifest` 或 `Missing resource revision` | 检查清单是否包含入口与所有引用的源文件，使用相对站点根的键、64 个小写十六进制字符的版本。图片键使用原图路径 |
+| 页面恢复了旧内容 | 查游戏日志中的 `Using previous complete page`。确认站点可达、版本和依赖发布完整后重新 LoadURL。仅调用 Refresh 不会请求清单 |
 | `Invalid texture transport` 或图片请求 404 | 确认图片路径依据对应 HTML 或 CSS 的目录解析，并且服务器提供 `.dzw.json` 响应，详见 [远程页面](REMOTE.md) |
 | `Invalid step` | 按从 0 开始的步骤序号核对 op、目标 ID、开关值和 emit 位置 |
 | 加载成功但看不到页面 | 检查菜单内持有的 ref、宿主实际宽高、视口和祖先可见性、hidden、display、关闭的 details、opacity 和 scale。页面解析成功不保证外层菜单可见 |

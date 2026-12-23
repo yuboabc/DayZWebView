@@ -13,20 +13,26 @@
 
 ## 远程界面
 
-每日签到与山野路书共用同一个 DZWebView 资源服务。客户端先向专服请求本人的签到状态和 `PageURL`，再通过 `LoadURL` 下载同源 HTML、CSS、`actions.json` 和图片。网页服务器只发布界面资源，收不到签到 RPC、玩家 UID、Steam64 名单或存档。
+每日签到与山野路书共用同一个 DZWebView 资源服务。客户端先向专服请求本人的签到状态和 `PageURL`，再通过 `LoadURL` 获取同源 HTML、CSS、`actions.json` 和图片。网页服务器只发布界面资源，收不到签到 RPC、玩家 UID、Steam64 名单或存档。
+
+### 本地缓存和更新
+
+升级核心 PBO 和资源服务，重启对应进程即可启用。保持 `PageURL` 稳定。在同一个客户端 profile 中，首次打开下载清单与 23 个资源，关闭再开、重启游戏时只请求版本清单。修改一个 CSS、动作配置或同名图标后，下次打开或点“刷新”只下载清单与更新的文件。页面打开期间不会自动轮询。
+
+公开 UI 缓存在客户端 `$profile:DZWebView`。资源服务断开时，重开可以使用上次完整页面。若手动刷新失败，已打开的日历继续显示。即使存在缓存，菜单仍要从专服取得本人状态和页面地址，领取始终需要专服授权。切勿把玩家数据、凭证或名单放进 URL 或公开资源。
 
 ### 本机开发
 
 1. 从仓库根目录执行下方命令。若同机 18647 上已有这套服务，可直接复用。签到页使用 PAA，单独运行签到无需 Pillow。查看路书的 PNG、JPEG 和 WebP 时按[后端说明](../../tools/remote/README.md)安装 Pillow。
 2. 在专服和客户端加载下文列出的两个 PBO，在连接专服的客户端按 **左 Alt + J**。仅在浏览器打开 HTML 无法得到签到数据。
-3. 编辑网页后点 **刷新**，会重新获取签到记录和全套页面资源。请求期间保留当前页面，禁止重复提交。领取和跨日自动同步只更新业务数据。关闭菜单取消该视图的加载。
+3. 编辑网页后点 **刷新**，会重新获取签到记录并检查页面资源版本。请求期间保留当前页面，禁止重复提交。领取和跨日自动同步只更新业务数据。关闭菜单取消该视图的加载。
 
 ```powershell
 Set-Location .\tools\remote
 python -B serve.py
 ```
 
-默认签到地址为 `http://127.0.0.1:18647/gui/pages/daily-check-in/index.html`。需要观察骨架屏时，可以改用 `python -B serve.py --delay 1`，延迟会作用于 HTML 和每个图片请求。
+默认签到地址为 `http://127.0.0.1:18647/gui/pages/daily-check-in/index.html`。需要观察骨架屏时，可以改用 `python -B serve.py --delay 1`，延迟会作用于清单和实际请求的图片。
 
 ### 部署到玩家可访问的站点
 
@@ -42,7 +48,7 @@ python -B serve.py
 
 `serve.py` 会把 `images/bandage_ca.paa.dzw.json` 这样的请求转换为对应的纹理响应。换成静态站点时需同时发布这些 JSON 响应，只上传 PAA 原图无法加载。新增图标需在 HTML 中用 `<link rel="preload" as="image" href="images/xxx_ca.paa">` 预先声明，并在 `DCRCheckInReward.Icon()` 中返回对应短名。未知物品使用 `supply_ca.paa`。
 
-首次等待专服时显示同步提示。加载远程页面时由 DZWebView 自动显示骨架屏。图片就绪后，`Repeat("days", "day-tile", cells)` 按该月份替换预览格子。首次加载失败时可点击 **重新加载**。刷新失败仍可使用上一版界面查看刚同步的签到记录。日志中的 `[DailyCheckIn]` 会提供失败的资源路径和原因。
+首次等待专服时显示同步提示。加载远程页面时由 DZWebView 自动显示骨架屏。图片就绪后，`Repeat("days", "day-tile", cells)` 按该月份替换预览格子。没有可用缓存且加载失败时可点击 **重新加载**。刷新失败仍可使用上一版界面查看刚同步的签到记录。日志中的 `[DailyCheckIn]` 会提供失败的资源路径和原因。
 
 ## 加载与配置
 

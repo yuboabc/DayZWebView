@@ -177,7 +177,8 @@ class DZWebView extends ScriptedWidgetEventHandler
 
         string path = url.Substring(split, url.Length() - split);
         m_Request = new DZWPageRequest;
-        if (!m_Request.Start(this, origin, path, m_HostData))
+        bool samePage = m_Page && m_Page.Remote && m_Page.Remote.URL == origin + path;
+        if (!m_Request.Start(this, origin, path, m_HostData, samePage))
         {
             CancelLoad();
             m_Error = "Cannot start REST request";

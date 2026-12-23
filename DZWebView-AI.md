@@ -62,7 +62,7 @@ m_Notice = null;
 
 | 需求 | 使用方式 |
 | --- | --- |
-| 加载自己的页面 | `LoadFile` 读取带本地样式表的文件。小型弹窗用 `LoadHTML`。受控远程页面用 `LoadURL` 和 `GetOnURLLoaded`，详见 远程页面 |
+| 加载自己的页面 | `LoadFile` 读取带本地样式表的文件。小型弹窗用 `LoadHTML`。远程页面用 `LoadURL` 和 `GetOnURLLoaded`。配套服务支持持久缓存与按文件更新。保持页面 URL 稳定，重复调用 `LoadURL` 检查更新，`Refresh` 只重绘 |
 | 修改中文和动态列表 | `SetData` 配合 `{{key}}`。普通叶子用 `SetText`。`<template>` 配合 `Repeat` 和 `$index`，片段替换用 `SetInnerHTML` |
 | 查节点、改样式 | `QueryIDs(".item")` 返回 ID 数组。`SetClass("item0", "selected", true)` 只改一个类。`SetStyleProperty` 更新一个声明。需要读取原生外框时才用 `GetWidgetById` |
 | 响应点击 | `data-action="save"` 配合 `RegisterAction("save", ScriptCaller.Create(OnSave))`。读取 `e.Argument` 获取 data-value，`e.Value` 获取控件值 |
@@ -233,6 +233,7 @@ if (!m_WebView.LoadFile("YuTrader/gui/pages/trader/index.html"))
 
 - 页面文件为 `index.html` 和 `style.css`，可选的 `actions.json` 也放在该页目录，由 `<link rel="dz-actions" href="actions.json">` 声明。远程页面内部使用 `ui.*` 数据键，宿主持有的数据用其他前缀。动作名与本地注册名冲突时，本地优先。
 - 私有图片用 `images/`，共享图片用 `gui/shared/images/`。HTML 和 JSON 中的图片相对 HTML，独立 CSS 的 `url(...)` 相对对应的 CSS。标记保留 PNG、JPEG、WebP 或 PAA 原路径，站点提供附加 `.dzw.json` 的响应。建议明确图片宽高。需要运行时切换的图片先在页面、CSS、动作或 `preload` 中声明。
+- 配套资源服务会按公开文件内容生成版本清单。入口 URL 保持固定，保留 `__dzw_manifest` 和 `__dzw_v` 查询参数。新的资源版本由 `LoadURL` 检查。客户端缓存写到 `$profile:DZWebView`，不进源码、PBO 或 HTTP 站点。详见增量更新。
 - 控制器在初始化时订阅一次 `GetOnURLLoaded()`，再调用 `LoadURL`，完成后才查新页元素。加载中由核心显示骨架屏或刷新指示条，避免另建全白遮罩。仅开放所需的命名回调。协议、限制和示例见 远程页面。
 
 # DZWebView 脚本 API
@@ -281,7 +282,7 @@ view.Show(false);
 
 ### `void Refresh()`
 
-立即合并并处理待刷新的样式、布局和绘制。没有页面或视口为零时无法绘制。连续赋值后需要立即测量、分隔两次动画状态时才手动调用。
+立即合并并处理待刷新的样式、布局和绘制。检查远程版本请重新调用 LoadURL。没有页面或视口为零时无法绘制。连续赋值后需要立即测量、分隔两次动画状态时才手动调用。
 
 ```cpp
 view.Refresh();
@@ -297,7 +298,7 @@ bool active = view.IsAnimating();
 
 ### `void Destroy()`
 
-终止该实例，解绑 GUI 更新、请求和事件，移除视口，清空页面与动作。显式关闭后释放引用，不再复用该实例。
+终止该实例，解绑 GUI 更新、请求和事件，移除视口，清空页面与动作。已提交的磁盘缓存保留。显式关闭后释放引用，不再复用该实例。
 
 ```cpp
 view.Destroy();
@@ -331,7 +332,7 @@ string reason = view.GetLastError();
 
 ### `ScriptInvoker GetOnURLLoaded()`
 
-返回本视图复用的 ScriptInvoker。在发起请求前订阅一次，回调为 void OnPageLoaded(bool success, string reason)。需要提前退订时对同一对象调用 Remove(OnPageLoaded)。
+返回本视图复用的 ScriptInvoker。在发起请求前订阅一次，回调为 void OnPageLoaded(bool success, string reason)。成功表示页面就绪，包括打开时从本地完整缓存恢复。需要提前退订时对同一对象调用 Remove(OnPageLoaded)。
 
 ```cpp
 view.GetOnURLLoaded().Insert(OnPageLoaded);
@@ -339,7 +340,7 @@ view.GetOnURLLoaded().Insert(OnPageLoaded);
 
 ### `bool LoadURL(string url)`
 
-异步 GET。只接受以小写 http:// 或 https:// 开头且有主机的绝对地址，忽略片段。true 表示已受理，完成结果看回调。立即失败返回 false 并记录错误，不会再触发该次回调。自动显示骨架屏，已有内容时只加顶部加载条。同源样式、动作配置和图片就绪后才切换页面。详见远程页面章节。
+异步 GET。只接受以小写 http:// 或 https:// 开头且有主机的绝对地址，忽略片段。true 表示已受理，完成结果看回调。立即失败返回 false 并记录错误，不会再触发该次回调。自动显示骨架屏，已有内容时只加顶部加载条。同源样式、动作配置和图片就绪后才切换页面。支持清单的服务会按文件版本增量下载并跨重启复用缓存。打开失败可回退到同 URL 的完整缓存，同页刷新失败保留当前状态。详见远程页面章节。
 
 ```cpp
 bool started = view.LoadURL("https://example.org/panel");
@@ -892,7 +893,7 @@ void OnPageLoaded(bool success, string reason)
         Print("[Panel] " + reason);
         return;
     }
-    m_WebView.SetData("network.state", "已同步");
+    m_WebView.SetData("network.state", "页面已就绪");
 }
 
 void UnbindRemote()
@@ -902,7 +903,7 @@ void UnbindRemote()
 }
 ```
 
-`LoadURL` 通过 DayZ REST 发起 GET。请求启动失败只走同步错误分支。请求完成时，网络错误、超时、响应为空或解析失败都会回调 `success=false`，保留旧页面。主动取消、发起新加载或销毁会解绑原请求，不再给该视图回调。不要在每次点击时重复 Insert。手动退订要在销毁视图前完成，直接销毁也会清空订阅。
+`LoadURL` 通过 DayZ REST 发起 GET。若调用立即返回 false，请直接读取错误。打开受清单管理的页面时，优先读取服务端版本。失败时若能恢复该地址的完整本地缓存，会回调 `success=true`。同一页面原地刷新失败，或打开时无可用版本，会回调 `success=false`，保留原界面。业务数据仍由宿主单独同步。主动取消、发起新加载或销毁会解绑原请求，不再给该视图回调。不要在每次点击时重复 Insert。手动退订要在销毁视图前完成，直接销毁也会清空订阅。
 
 只从业务代码选择可信地址，远程页面能调用该实例注册过的动作，换页后这些动作仍然存在。将非可信内容视为数据传给本地模板的 `SetData`。对业务有影响的动作在服务端校验。远程 HTML 可带同源样式表、图片和 JSON 交互配置。同名宿主动作优先。配置中的 `emit` 只能调用已注册的动作。页面不执行下载的代码。此接口没有浏览器历史、重定向管理界面或页面导航栈。
 
@@ -1271,7 +1272,7 @@ python -m pip install -r requirements.txt
 python -B serve.py
 ```
 
-要查看慢速加载效果，用 `python -B serve.py --delay 2` 启动。后端延迟 HTML 和每张图片响应，单位为秒。示例只监听 `127.0.0.1:18647`，因此应与游戏客户端运行在同一台电脑。正式使用时在自己的 Mod 里写入玩家可访问的 HTTPS 地址，部署同源站点及图片转换服务，或提前生成静态图片响应。不要把玩家输入当作页面地址。
+要查看慢速加载效果，用 `python -B serve.py --delay 2` 启动。后端延迟清单或普通 HTML，以及实际请求的图片响应，单位为秒。已有完整缓存时不会再次下载未变化的图片。示例只监听 `127.0.0.1:18647`，因此应与游戏客户端运行在同一台电脑。正式使用时在自己的 Mod 里写入玩家可访问的 HTTPS 地址，部署同源站点及图片转换服务，或提前生成静态图片响应。不要把玩家输入当作页面地址。
 
 同一服务也提供每日签到页 `http://127.0.0.1:18647/gui/pages/daily-check-in/index.html`。签到依赖客户端和专服加载 `DailyCheckIn` 与 `DZWebView`。与电台示例不同，页面会使用专服返回的数据，成功领取会发放真实物品。详见完整仓库的 `source/DailyCheckIn/README.md`。
 
@@ -1381,12 +1382,49 @@ class MyExpeditionPanel
 - `version` 固定为数字 1。每个动作需要唯一的名字和非空步骤数组。目标元素须在页面解析时具有确定的 ID。同名的 `RegisterAction` 优先于配置动作。`emit` 不转发至其他配置动作。
 - 配置中的初始 `data` 和 `data` 操作只允许 `ui.*` 键。在带配置的页面内，这些键只在当前页生效，刷新后恢复配置初始值。宿主的长期数据使用其他前缀，例如 `host.name`。避免向页面提供敏感信息。
 
+## 持久缓存和按文件更新
+
+使用配套的 `serve.py` 和 `DZWebView.pbo` 即可启用。页面地址、`LoadURL(url)`、`GetOnURLLoaded()` 和原有 HTML 写法都不需要改动。在控制器中保留一个稳定的页面 URL。每次打开或手动请求更新调用 `LoadURL`，`Refresh()` 仅刷新本地布局与绘制。打开中的页面不会定时轮询。
+
+| 场景 | 请求和结果 |
+| --- | --- |
+| 第一次打开 | 先请求清单，再下载页面引用的资源。全部通过解析和图片打开检查后，保存这一版 |
+| 关闭后重开，或重启游戏后使用同一客户端 profile | 请求 1 次清单。版本匹配且本地文件可用时，直接读取文本和 PAA |
+| 更改了一个 CSS、HTML、动作文件或同名图片 | 请求清单并仅下载变化的文件。新增引用会按需下载，移除的引用随新版提交清理 |
+| 打开页面时资源服务不可用，或新版加载失败 | 有该 URL 的完整缓存时，用上次成功版本重新建立页面，完成回调为 `success=true`。日志含 `Using previous complete page`。首次使用且没有可用缓存时回报失败 |
+| 已显示该远程页面时刷新失败 | 保留正在使用的界面、输入和选择，回调 `success=false` 并提供原因。可再次 `LoadURL` 重试 |
+
+客户端将索引、UTF-8 文本和已转换的 PAA 保存在 `$profile:DZWebView\` 下，文件名以 `v1_` 开头。以完整页面 URL 区分缓存，包含协议、主机、端口、路径和查询串，忽略片段。每个页面独立保存资源。切换客户端 profile、改域名、改端口或给入口加随机时间戳，都会产生新的缓存。若需彻底清除，退出游戏后仅清理客户端该目录内的 `v1_*.json`、`v1_*.txt`、`v1_*_ca.paa`。不要删除专服的 `DailyCheckIn` 目录。
+
+只有公开、可信的界面资源适合持久化。文件以明文保存在玩家电脑上，URL 也写入索引。不要使用带密钥、登录票据、个人数据的页面或按用户生成的动作配置。表单输入、运行时 `SetData`、动态列表、玩家资格和领取记录不会写入界面缓存。签到等业务仍要从专服取得最新状态。恢复旧版页面也不能替代专服校验。
+
+### 自建服务如何实现协议
+
+1. 客户端在入口 URL 上追加 `__dzw_manifest=1`。已有查询参数会保留。服务对这个请求返回 UTF-8 JSON，保持清单实时更新，建议设置 `Cache-Control: no-store`。以下是只引用一张样式表的示意清单，实际版本值由服务计算。
+
+```json
+{
+  "DZWCache": 1,
+  "Files": {
+    "gui/pages/notice/index.html": "4045f5ebbace96aba0848aeaaaad784e1230b6a3280fd64c77c9e0909b2e3082",
+    "gui/pages/notice/style.css": "01ea95043b77462a071222ee478f03b969099911ac754f972616686268b07bf4"
+  }
+}
+```
+
+2. `Files` 使用相对站点根目录、不带前导斜杠的**源文件**路径。入口和每个依赖都要有一个由 64 个小写十六进制字符组成的版本值。图片键使用原图名称，省略传输接口的 `.dzw.json` 后缀。客户端先找带查询串的键，再找去掉查询串的键。查询串会改变响应内容的服务应提供精确键。清单中多出的文件不会被预取。
+3. 示例服务读取公开 `gui/` 下的可发布文件，按内容计算 SHA-256。图片的输入是 `b"dzw-paa-v1\0"` 加源图字节。转换规则有变化时应一起更换这个前缀。版本用于更新判断，站点可信性仍需由部署方保障。
+4. 未命中时，客户端在真实资源请求末尾追加 `__dzw_v=<版本>`。例如 `style.css?v=1&__dzw_v=…`、`images/badge.png.dzw.json?__dzw_v=…`。服务先核对请求版本，再从相同字节生成响应。示例服务在文件已变化时返回 HTTP 409。保留这两个 `__dzw_` 参数，代理应转发原查询串。清单本身沿用 1 MiB 文本上限。
+5. 同源、大小、图片类型和动作白名单等限制持续生效。新版本只在所有依赖就绪后提交，取消或失败不会用半套文件覆盖上一版。未变化的图片可直接从磁盘打开。旧页面仍在使用的文件会等到该页释放后清理。
+
+**兼容已有服务**　若服务忽略清单参数并直接返回 HTML，客户端按原流程加载，仍可使用同页去重。此模式没有跨重启缓存。首次使用时，若服务直接拒绝清单请求，客户端会尝试原始 URL。要获得持久缓存和增量更新，服务与核心都应升级。单纯静态托管原图无法提供纹理响应，也不会自动生成版本清单。
+
 ## 自动骨架屏和完成时机
 
 1. 空视图第一次调用 `LoadURL` 后立即显示通用骨架和顶部滑动指示条。占位块按位置错开明暗变化，无须在 HTML 或 CSS 中添加加载元素。
 2. HTML、样式表和动作配置就绪后，如果还要取图，组件会按当前宿主宽高预排版，用图片块、按钮块、输入框和文本行替换通用骨架。为图片声明宽高能减少图片就绪后的尺寸变化。未设尺寸时，预排版不一定等于最终布局。
 3. 图片全部通过 DayZ 打开检查后，新页面一次性展示，加载层移除，触发 `GetOnURLLoaded`。没有图片的页面会跳过第 2 步。加载层的脉冲只更新颜色，尺寸变化时才重新布局。滑动指示条不代表下载百分比。
-4. 视图已有内容时，再次加载只叠加顶部指示条，旧页保留到新页成功。失败时移除加载层，保留旧页并回调错误信息。首屏失败时可由宿主显示重试入口，参考示例菜单。
+4. 视图已有内容时，再次加载只叠加顶部指示条，旧页保留到新页成功。失败时移除加载层，保留旧页并回调错误信息。打开页面时优先尝试恢复已保存的完整版本，无法恢复时由宿主显示重试入口。
 5. `IsLoading()` 可查询整个加载过程，`IsAnimating()` 也计入加载动效。`CancelLoad()`、发起新加载或销毁视图会解除原请求并清理其加载层，原请求不再回调。`LoadHTML`、`LoadFile` 仍为本地同步加载。
 
 ## 图片接口与限制
@@ -1395,7 +1433,7 @@ DayZ 1.30 诊断客户端的 `RestContext.FILE` 在本机实验中收到 HTTP 20
 
 - `<img src="images/badge.png?v=2">` 会请求 `images/badge.png.dzw.json?v=2`。原生 `.paa` 也要有相应的 `.paa.dzw.json`。可以直接使用示例服务，或用 `texture.py` 的 `transport(path, modified_ns, size)` 生成相同的 JSON 字节，按上述文件名部署到静态站点。普通图床仅返回原图时无法加载。
 - 响应字段名区分大小写。`Version` 为 1，`Bytes` 是原始 PAA 字节数，`Width`、`Height` 为转换前的宽高，已有 PAA 可传 0。`Words` 为原始字节按小端顺序每四字节分组得到的有符号 32 位整数数组，末组不足四字节时补零。转换会增加传输体积，建议优先裁剪和缩小图片。
-- 客户端分批写入 `$profile:DZWebView\page_N_ca.paa`，每批至多 4096 个整数。文件名由客户端生成，页面释放时清理。刷新会重新请求图片。图片数据须来自可信服务。
+- 客户端分批写入 PAA，每批至多 4096 个整数。客户端生成本地文件名。清单模式复用已提交的纹理，普通 HTML 模式使用 `$profile:DZWebView\page_N_ca.paa` 并在释放时清理。图片数据须来自可信服务。
 - 每份 HTML、CSS、动作 JSON 上限为 1 MiB。添加外链时已收集的样式块及样式或动作链接总数须少于 48。每页最多 48 个不同图片地址，每个图片 JSON 最多 6 MiB，单张 PAA 最多 2 MiB，每页 PAA 合计最多 8 MiB。
 - 示例服务支持 PNG、JPEG、WebP 及已有的 DXT1/DXT5 PAA。转换时源图最多 16 兆像素，纹理以 2 的幂次尺寸保存，最长边不超过 2048，基础层不超过 1024 × 1024 个像素。透明图使用 DXT5。
 - 示例使用本地 HTTP 和模拟路线数据，未覆盖公网 TLS、登录会话、多人服鉴权或签名联机。远程页面只支持本手册列出的 HTML、CSS 和动作，无法作为通用网页浏览器使用。
@@ -1410,10 +1448,14 @@ DayZ 1.30 诊断客户端的 `RestContext.FILE` 在本机实验中收到 HTTP 20
 
 1. `MissionGameplay.OpenDailyCheckIn()` 打开菜单 `82370143`。控制器在 `DailyCheckIn/gui/layouts/webview.layout` 中找到 `DCIHost`，持有 `ref DZWebView`，注册回调，订阅 `GetOnURLLoaded()`，向专服发起 `READ`。
 2. 专服读取本人当月记录，返回 `DCRCheckInState`，其中包含 `PageURL`、日期、距离次日的秒数、本人资格与奖励展示数据。客户端在 `Receive` 中调用 `LoadURL(m_State.PageURL)`。页面、CSS、动作与图片走 HTTP，业务数据走 DayZ RPC。
-3. 立即受理失败时读取 `GetLastError()`。异步完成由 `OnPageLoaded(bool success, string reason)` 接收。首次失败显示本地重试界面，刷新失败时用已有页面展示最新业务状态。
+3. 立即受理失败时读取 `GetLastError()`。异步完成由 `OnPageLoaded(bool success, string reason)` 接收。首次打开时资源服务不可达，若本地已有完整缓存则用缓存建立页面，无可用版本时显示本地重试界面。刷新失败时用已有页面展示最新业务状态。
 4. 加载成功后，通过 `Repeat("days", "day-tile", cells)` 建立 28、35 或 42 个格子，替换预排版用的五周占位。`cells` 是完整周的格子总数。`$index` 从 0 开始，月初偏移由 `FirstColumn` 计算，不能把格子序号当成日号。
 5. 点击领取时，客户端只发送请求编号、档位和预期日期。专服校验发送者、角色状态、日期、资格和本月领取记录，用自己的奖励表选物品。物品创建不全或保存失败时会撤回本次创建的物品。结果返回后重新绑定状态。切换档位和正常领取都无需重新下载网页。
 6. 关闭菜单会取消加载，清理时解除回调并释放视图。RPC 编号为 `87245160`、`87245161`，合并到已有项目时注意菜单和 RPC 编号冲突。
+
+## 复用远程资源
+
+同一 `PageURL` 每次 `LoadURL` 都先取清单，只下载变化或缺失的文件。配套示例页面含 1 个 HTML、5 个 CSS、1 个动作 JSON 和 16 张图片。关闭界面、重启游戏后可以复用同一 profile 下的全部 23 项。检查入口版本请点面板的刷新按钮，脚本里的 `Refresh()` 本身只做重绘。只有专服返回本人最新状态和 `PageURL` 后，菜单才会尝试加载界面。资源服务离线时仍需连接 DayZ 专服。
 
 ## 改界面时要保持一致的名字
 
@@ -1468,6 +1510,9 @@ Print(string.Format("[FieldPanel] viewport %1 x %2", width, height));
 | `Invalid or undeclared image`、`Cannot load image` | 检查 PAA 或图集是否存在。远程页支持 set: 图集和同源图片，动态换图需要在加载阶段预先声明对应资源 |
 | `REST timeout`、`REST error`、`Empty HTTP response` | 先分清 LoadURL 的立即失败和异步失败。完成回调读取 reason。换页或主动取消后原回调不会继续执行 |
 | 加载停在骨架屏，或刷新仍为旧内容 | 查看 `IsLoading()`、完成回调的 `reason` 和访问日志。HTML、样式表、JSON、图片全部就绪后才会切换 |
+| 重开或重启后仍全量下载 | 确认核心包含 DZWPageCache，服务已重启且保留查询参数。直接请求入口加 `__dzw_manifest=1` 应返回 DZWCache 为 1 的 JSON。检查客户端 profile、完整 URL、索引和资源文件是否保持不变 |
+| `Invalid DZWebView manifest` 或 `Missing resource revision` | 检查清单是否包含入口与所有引用的源文件，使用相对站点根的键、64 个小写十六进制字符的版本。图片键使用原图路径 |
+| 页面恢复了旧内容 | 查游戏日志中的 `Using previous complete page`。确认站点可达、版本和依赖发布完整后重新 LoadURL。仅调用 Refresh 不会请求清单 |
 | `Invalid texture transport` 或图片请求 404 | 确认图片路径依据对应 HTML 或 CSS 的目录解析，并且服务器提供 `.dzw.json` 响应，详见 远程页面 |
 | `Invalid step` | 按从 0 开始的步骤序号核对 op、目标 ID、开关值和 emit 位置 |
 | 加载成功但看不到页面 | 检查菜单内持有的 ref、宿主实际宽高、视口和祖先可见性、hidden、display、关闭的 details、opacity 和 scale。页面解析成功不保证外层菜单可见 |

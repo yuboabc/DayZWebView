@@ -81,7 +81,7 @@ try {
     $examples = Get-ChildItem -LiteralPath "$docs\examples\FieldPanel" -Recurse -File | Sort-Object FullName
     $sections = foreach ($chapter in $chapters) {
         $chapterText = [IO.File]::ReadAllText("$docs\$chapter.md").TrimEnd()
-        $chapterText -replace '\[([^\]\r\n]+)\]\((?:REMOTE\.md|examples/FieldPanel/|\.\./tools/remote/)\)', '$1'
+        $chapterText -replace '\[([^\]\r\n]+)\]\((?:REMOTE\.md(?:#[^)]*)?|examples/FieldPanel/|\.\./tools/remote/)\)', '$1'
     }
     $sections += '# FieldPanel'
     foreach ($file in $examples) {

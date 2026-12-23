@@ -111,7 +111,7 @@ void OnPageLoaded(bool success, string reason)
         Print("[Panel] " + reason);
         return;
     }
-    m_WebView.SetData("network.state", "已同步");
+    m_WebView.SetData("network.state", "页面已就绪");
 }
 
 void UnbindRemote()
@@ -121,7 +121,7 @@ void UnbindRemote()
 }
 ```
 
-`LoadURL` 通过 DayZ REST 发起 GET。请求启动失败只走同步错误分支。请求完成时，网络错误、超时、响应为空或解析失败都会回调 `success=false`，保留旧页面。主动取消、发起新加载或销毁会解绑原请求，不再给该视图回调。不要在每次点击时重复 Insert。手动退订要在销毁视图前完成，直接销毁也会清空订阅。
+`LoadURL` 通过 DayZ REST 发起 GET。若调用立即返回 false，请直接读取错误。打开受清单管理的页面时，优先读取服务端版本。失败时若能恢复该地址的完整本地缓存，会回调 `success=true`。同一页面原地刷新失败，或打开时无可用版本，会回调 `success=false`，保留原界面。业务数据仍由宿主单独同步。主动取消、发起新加载或销毁会解绑原请求，不再给该视图回调。不要在每次点击时重复 Insert。手动退订要在销毁视图前完成，直接销毁也会清空订阅。
 
 只从业务代码选择可信地址，远程页面能调用该实例注册过的动作，换页后这些动作仍然存在。将非可信内容视为数据传给本地模板的 `SetData`。对业务有影响的动作在服务端校验。远程 HTML 可带同源样式表、图片和 [JSON 交互配置](REMOTE.md)。同名宿主动作优先。配置中的 `emit` 只能调用已注册的动作。页面不执行下载的代码。此接口没有浏览器历史、重定向管理界面或页面导航栈。
 

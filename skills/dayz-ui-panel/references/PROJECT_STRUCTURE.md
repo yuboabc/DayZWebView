@@ -133,4 +133,5 @@ if (!m_WebView.LoadFile("YuTrader/gui/pages/trader/index.html"))
 
 - 页面文件为 `index.html` 和 `style.css`，可选的 `actions.json` 也放在该页目录，由 `<link rel="dz-actions" href="actions.json">` 声明。远程页面内部使用 `ui.*` 数据键，宿主持有的数据用其他前缀。动作名与本地注册名冲突时，本地优先。
 - 私有图片用 `images/`，共享图片用 `gui/shared/images/`。HTML 和 JSON 中的图片相对 HTML，独立 CSS 的 `url(...)` 相对对应的 CSS。标记保留 PNG、JPEG、WebP 或 PAA 原路径，站点提供附加 `.dzw.json` 的响应。建议明确图片宽高。需要运行时切换的图片先在页面、CSS、动作或 `preload` 中声明。
+- 配套资源服务会按公开文件内容生成版本清单。入口 URL 保持固定，保留 `__dzw_manifest` 和 `__dzw_v` 查询参数。新的资源版本由 `LoadURL` 检查。客户端缓存写到 `$profile:DZWebView`，不进源码、PBO 或 HTTP 站点。详见[增量更新](REMOTE.md#持久缓存和按文件更新)。
 - 控制器在初始化时订阅一次 `GetOnURLLoaded()`，再调用 `LoadURL`，完成后才查新页元素。加载中由核心显示骨架屏或刷新指示条，避免另建全白遮罩。仅开放所需的命名回调。协议、限制和示例见 [远程页面](REMOTE.md)。

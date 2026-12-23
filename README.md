@@ -2,7 +2,7 @@
 
 **DayZ 的半 WebView 实现。** 用 HTML 写菜单结构，用 CSS 控制布局与动效，用 DayZ 的 Enforce Script 处理数据和交互。
 
-[快速体验](#快速体验) · [开发文档](docs/README.md) · [让 AI 查文档](#让-ai-查文档) · [安装技能](#安装-dayz-ui-panel-技能) · [每日签到](source/DailyCheckIn/README.md) · [构建](#从源码构建)
+[快速体验](#快速体验) · [开发文档](docs/README.md) · [让 AI 查文档](#让-ai-查文档) · [安装技能](#安装-dayz-ui-panel-技能) · [每日签到](source/DailyCheckIn/README.md) · [资源缓存](#远程资源缓存) · [构建](#从源码构建)
 
 ![DayZ 游戏内录屏，切换山野路书、确认路线并展示远程加载骨架屏](docs/media/remote-preview.webp)
 
@@ -52,6 +52,18 @@ python -B .\tools\remote\serve.py
 
 图片由服务提供同源 `.dzw.json` 响应。例如页面写 `images/ridge.jpg`，组件请求 `images/ridge.jpg.dzw.json`。直接把原图放到普通静态站点还缺少此响应。可复制整个 [tools/remote](tools/remote/) 作为本机示例，详见[资源服务说明](tools/remote/README.md)与[远程协议](docs/REMOTE.md)。
 
+### 远程资源缓存
+
+将新版 `DZWebView.pbo` 和新版 Python 资源服务一起使用。现有菜单继续调用 `LoadURL(url)`。**关闭菜单或重启游戏后，同一客户端 profile 可以复用本地文件。** 每次打开或点示例中的“刷新”都会先检查服务端版本，只有新增、修改或本地缺失的资源才会下载。菜单保持打开时没有定时轮询。`Refresh()` 只重绘界面。
+
+| 每日签到页面 | 实测 HTTP 请求 |
+| --- | --- |
+| 首次加载 | 24 次，含清单和 23 个资源 |
+| 重新打开或重启游戏，内容未变 | 1 次，仅请求清单 |
+| 只改 `actions.json` | 2 次，清单和更新后的 JSON |
+
+网络不可用时，重新打开可读取上次完整缓存，原地刷新失败会保留当前界面。缓存位于客户端 `$profile:DZWebView`。只用于可信、公开的界面资源，URL 不应含有凭据。签到状态与奖励仍由专服处理。未实现清单协议的站点继续按原方式加载 HTML。详见[缓存与增量更新协议](docs/REMOTE.md#持久缓存和按文件更新)。
+
 ## 让 AI 查文档
 
 | AI 能访问什么 | 交给它的内容 |
@@ -69,7 +81,7 @@ $api = Get-Content -LiteralPath .\docs\api.json -Raw -Encoding UTF8 | ConvertFro
 $api.methods | Where-Object name -eq 'LoadURL' | Format-List signature,parameters,description,example,line
 ```
 
-`LoadURL` 返回 `true` 只表示开始加载。完成结果从 `GetOnURLLoaded()` 接收，签名见 `urlCallback`。普通按钮事件使用 `DZWebEvent`，字段在 `event.fields`。项目已有旧版核心时，先核对[实际源码](source/DZWebView/Scripts/3_Game/DZWebView.c)。
+`LoadURL` 返回 `true` 只表示开始加载。从磁盘恢复完整页面也会报告成功。完成结果从 `GetOnURLLoaded()` 接收，签名见 `urlCallback`。普通按钮事件使用 `DZWebEvent`，字段在 `event.fields`。项目已有旧版核心时，先核对[实际源码](source/DZWebView/Scripts/3_Game/DZWebView.c)。
 
 **可直接复制给 AI 的提示词**
 

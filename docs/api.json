@@ -75,7 +75,7 @@
       "returnType": "void",
       "parameters": [],
       "line": 48,
-      "description": "终止该实例，解绑 GUI 更新、请求和事件，移除视口，清空页面与动作。显式关闭后释放引用，不再复用该实例。",
+      "description": "终止该实例，解绑 GUI 更新、请求和事件，移除视口，清空页面与动作。已提交的磁盘缓存保留。显式关闭后释放引用，不再复用该实例。",
       "example": "view.Destroy();"
     },
     {
@@ -150,7 +150,7 @@
       "returnType": "ScriptInvoker",
       "parameters": [],
       "line": 120,
-      "description": "返回本视图复用的 ScriptInvoker。在发起请求前订阅一次，回调为 void OnPageLoaded(bool success, string reason)。需要提前退订时对同一对象调用 Remove(OnPageLoaded)。",
+      "description": "返回本视图复用的 ScriptInvoker。在发起请求前订阅一次，回调为 void OnPageLoaded(bool success, string reason)。成功表示页面就绪，包括打开时从本地完整缓存恢复。需要提前退订时对同一对象调用 Remove(OnPageLoaded)。",
       "example": "view.GetOnURLLoaded().Insert(OnPageLoaded);"
     },
     {
@@ -191,7 +191,7 @@
         }
       ],
       "line": 146,
-      "description": "异步 GET。只接受以小写 http:// 或 https:// 开头且有主机的绝对地址，忽略片段。true 表示已受理，完成结果看回调。立即失败返回 false 并记录错误，不会再触发该次回调。自动显示骨架屏，已有内容时只加顶部加载条。同源样式、动作配置和图片就绪后才切换页面。详见远程页面章节。",
+      "description": "异步 GET。只接受以小写 http:// 或 https:// 开头且有主机的绝对地址，忽略片段。true 表示已受理，完成结果看回调。立即失败返回 false 并记录错误，不会再触发该次回调。自动显示骨架屏，已有内容时只加顶部加载条。同源样式、动作配置和图片就绪后才切换页面。支持清单的服务会按文件版本增量下载并跨重启复用缓存。打开失败可回退到同 URL 的完整缓存，同页刷新失败保留当前状态。详见远程页面章节。",
       "example": "bool started = view.LoadURL(\"https://example.org/panel\");"
     },
     {
@@ -199,8 +199,8 @@
       "signature": "void Refresh()",
       "returnType": "void",
       "parameters": [],
-      "line": 249,
-      "description": "立即合并并处理待刷新的样式、布局和绘制。没有页面或视口为零时无法绘制。连续赋值后需要立即测量、分隔两次动画状态时才手动调用。",
+      "line": 250,
+      "description": "立即合并并处理待刷新的样式、布局和绘制。检查远程版本请重新调用 LoadURL。没有页面或视口为零时无法绘制。连续赋值后需要立即测量、分隔两次动画状态时才手动调用。",
       "example": "view.Refresh();"
     },
     {
@@ -213,7 +213,7 @@
           "type": "string"
         }
       ],
-      "line": 332,
+      "line": 333,
       "description": "返回节点的外层 Frame。ID 不存在、尚未绘制或被窗口化释放时为 null。非空也可能不可见。换页、替换片段和滚动后重新获取。",
       "example": "Widget frame = view.GetWidgetById(\"jobs\");"
     },
@@ -227,7 +227,7 @@
           "type": "string"
         }
       ],
-      "line": 360,
+      "line": 361,
       "description": "按文档顺序返回有 ID 的匹配元素，同一元素只返回一次。包括隐藏或尚无 Widget 的节点。无页面、无匹配或选择器编译失败均返回空数组。结果是快照。",
       "example": "array<string> ids = view.QueryIDs(\"#jobs > button.ready, #more\");"
     },
@@ -245,7 +245,7 @@
           "type": "string"
         }
       ],
-      "line": 383,
+      "line": 384,
       "description": "读取标记属性，属性名转小写。缺少节点、属性或空值都可能返回空串。布尔属性可用属性选择器检查。输入框实时值和选中状态走专用 API。",
       "example": "string tag = view.GetAttribute(\"send\", \"data-value\");"
     },
@@ -267,7 +267,7 @@
           "type": "string"
         }
       ],
-      "line": 395,
+      "line": 396,
       "description": "可写 class、style、title、data-*（排除 data-action）、aria-*，img 另支持 src 和 data-dayz-src。data-value 同步更新事件 Argument，写 src 会去掉覆盖源。目标、图片路径或属性不接受时返回 false。",
       "example": "view.SetAttribute(\"send\", \"data-value\", \"east\");"
     },
@@ -281,7 +281,7 @@
           "type": "string"
         }
       ],
-      "line": 458,
+      "line": 459,
       "description": "从父容器删除节点及全部后代并更新索引，找不到 ID 时返回 false。绑定数据仍在视图中。正在输入的节点被移除时不要依赖 blur 保存数据。",
       "example": "bool removed = view.RemoveElement(\"job2\");"
     },
@@ -299,7 +299,7 @@
           "type": "string"
         }
       ],
-      "line": 528,
+      "line": 529,
       "description": "解析成功后替换子树，去掉容器自身的旧文本和绑定，重置其纵向滚动位置。允许复用被替换子树的 ID。传空串清空。无效容器、冲突 ID 或片段错误会返回 false 并保留原内容。",
       "example": "bool ok = view.SetInnerHTML(\"jobs\", \"<p id='hint'>暂无任务</p>\");"
     },
@@ -317,7 +317,7 @@
           "type": "string"
         }
       ],
-      "line": 533,
+      "line": 534,
       "description": "向容器末尾追加片段，保留原有文本、绑定和子节点。新 ID 必须全局唯一。容器或片段不合法时返回 false，原内容保持不变。",
       "example": "bool ok = view.AppendHTML(\"jobs\", \"<p id='next'>待领取</p>\");"
     },
@@ -339,7 +339,7 @@
           "type": "int"
         }
       ],
-      "line": 540,
+      "line": 541,
       "description": "把模板中所有 $index 替换为从 0 开始的十进制序号，拼接后调用 SetInnerHTML。0 清空容器。负数、模板不存在或生成片段失败返回 false。",
       "example": "bool ok = view.Repeat(\"jobs\", \"job-row\", 3);"
     },
@@ -357,7 +357,7 @@
           "type": "string"
         }
       ],
-      "line": 567,
+      "line": 568,
       "description": "设置单个字符串键并更新所有关联的文本绑定。宿主数据可在加载前写入，换页仍保留。在带动作配置的远程页面上，写入 `ui.*` 只影响本页。相同值不重复刷新。键不存在时占位符显示空串，值按纯文本使用。",
       "example": "view.SetData(\"job.0.title\", \"检查水源\");"
     },
@@ -371,7 +371,7 @@
           "type": "string"
         }
       ],
-      "line": 593,
+      "line": 594,
       "description": "递归合并真实子树的文本，br 插入换行。伪元素和输入值不计入正文。未命中返回空串。",
       "example": "string label = view.GetText(\"title\");"
     },
@@ -389,7 +389,7 @@
           "type": "string"
         }
       ],
-      "line": 602,
+      "line": 603,
       "description": "直接替换普通文字叶子的文本。找不到目标、有绑定、有子节点、input 或 img 均返回 false。已绑定文本请改用 SetData。",
       "example": "view.SetText(\"title\", \"补给登记\");"
     },
@@ -403,7 +403,7 @@
           "type": "string"
         }
       ],
-      "line": 618,
+      "line": 619,
       "description": "读取节点的当前 Value。输入框和勾选项使用此接口。没有节点返回空串。按钮的 data-value 由事件 Argument 或 GetAttribute 提供。",
       "example": "string name = view.GetValue(\"alias\");"
     },
@@ -421,7 +421,7 @@
           "type": "string"
         }
       ],
-      "line": 627,
+      "line": 628,
       "description": "写入 input 的当前字符串值并清除待提交编辑标记。目标不是 input 时返回 false。不改变原 value 属性、勾选状态，不自动执行 maxlength 截断或触发 input、change。",
       "example": "view.SetValue(\"alias\", \"北岸\");"
     },
@@ -435,7 +435,7 @@
           "type": "string"
         }
       ],
-      "line": 641,
+      "line": 642,
       "description": "读取当前勾选标志。未找到或未勾选返回 false。查询选择器用 :checked，原 checked 标记不随操作写回。",
       "example": "bool checked = view.IsChecked(\"kit\");"
     },
@@ -449,7 +449,7 @@
           "type": "string"
         }
       ],
-      "line": 647,
+      "line": 648,
       "description": "仅当目标为带 open 属性的 details 时返回 true。",
       "example": "bool expanded = view.IsOpen(\"help\");"
     },
@@ -467,7 +467,7 @@
           "type": "bool"
         }
       ],
-      "line": 679,
+      "line": 680,
       "description": "静默展开或折叠 details。展开会关闭同文档内非空 name 相同的其他项。目标缺失或类型错误返回 false。不会触发 ontoggle。",
       "example": "view.SetOpen(\"help\", true);"
     },
@@ -485,7 +485,7 @@
           "type": "bool"
         }
       ],
-      "line": 710,
+      "line": 711,
       "description": "静默更新 checkbox 或 radio。选中单选项会取消同一表单归属和同一非空 name 的其他单选项。节点缺失或类型错误返回 false。",
       "example": "view.SetChecked(\"kit\", true);"
     },
@@ -499,7 +499,7 @@
           "type": "string"
         }
       ],
-      "line": 740,
+      "line": 741,
       "description": "尝试将目标滚入视口并设置原生焦点。需要能显示、未禁用、非 readonly 且有实际控件。负 tabindex 仍可直接尝试。结果以原生焦点是否落在该控件为准。",
       "example": "bool focused = view.Focus(\"alias\");"
     },
@@ -508,7 +508,7 @@
       "signature": "string GetFocusId()",
       "returnType": "string",
       "parameters": [],
-      "line": 748,
+      "line": 749,
       "description": "获取视图跟踪的当前焦点 ID。无焦点或焦点节点没有 ID 时返回空串。",
       "example": "string id = view.GetFocusId();"
     },
@@ -517,7 +517,7 @@
       "signature": "void Blur()",
       "returnType": "void",
       "parameters": [],
-      "line": 756,
+      "line": 757,
       "description": "清除当前视图跟踪的焦点。若存在未提交的编辑，先产生 change，再产生 blur。",
       "example": "view.Blur();"
     },
@@ -532,7 +532,7 @@
           "defaultExpression": "false"
         }
       ],
-      "line": 765,
+      "line": 766,
       "description": "沿文档顺序循环查找可聚焦控件，true 表示反向。跳过负 tabindex、禁用、只读和不可见目标。没有可用目标时返回 false。",
       "example": "bool moved = view.FocusNext(true);"
     },
@@ -550,7 +550,7 @@
           "type": "string"
         }
       ],
-      "line": 794,
+      "line": 795,
       "description": "按文档顺序收集指定表单中同名 input 的当前值。跳过禁用项和未勾选项，保留 hidden、readonly 和空值。表单无效或没有符合项返回空数组。",
       "example": "array<string> items = view.GetFormValues(\"pack\", \"item\");"
     },
@@ -564,7 +564,7 @@
           "type": "string"
         }
       ],
-      "line": 813,
+      "line": 814,
       "description": "静默按标记重置普通输入值和勾选项的选中状态，包括禁用输入。勾选项用 SetValue 改过的字符串不会因此还原。目标缺失或不是 form 时返回 false。",
       "example": "bool reset = view.ResetForm(\"pack\");"
     },
@@ -586,7 +586,7 @@
           "type": "bool"
         }
       ],
-      "line": 838,
+      "line": 839,
       "description": "添加或移除一个类名，保留其他类。目标缺失、空 token 或含空格时返回 false。整组类名用 SetAttribute 写 class。",
       "example": "view.SetClass(\"job0\", \"selected\", true);"
     },
@@ -604,7 +604,7 @@
           "type": "bool"
         }
       ],
-      "line": 860,
+      "line": 861,
       "description": "切换 hidden 属性。隐藏含焦点的子树时先失焦。显示后仍受祖先、details 和样式约束。找不到目标返回 false。",
       "example": "view.SetVisible(\"empty\", false);"
     },
@@ -622,7 +622,7 @@
           "type": "bool"
         }
       ],
-      "line": 884,
+      "line": 885,
       "description": "同步 disabled 属性和节点禁用状态。禁用当前焦点节点时先失焦。目标缺失返回 false。对实际控件逐一设置，容器不提供浏览器 fieldset 语义。",
       "example": "view.SetDisabled(\"send\", true);"
     },
@@ -640,7 +640,7 @@
           "type": "string"
         }
       ],
-      "line": 907,
+      "line": 908,
       "description": "以声明列表整体替换行内样式，空串清空，省略选择器与花括号。找不到节点或解析失败返回 false。解析成功不能保证渲染器支持每一项。",
       "example": "view.SetStyle(\"job0\", \"color: #fff; opacity: .8;\");"
     },
@@ -667,7 +667,7 @@
           "defaultExpression": "false"
         }
       ],
-      "line": 929,
+      "line": 930,
       "description": "更新一个行内属性。末参决定 !important。传空字符串移除同名行内声明，仍可能有简写或样式表生效。保留 -- 自定义属性名大小写。找不到目标、名称无效或多条声明返回 false。",
       "example": "view.SetStyleProperty(\"job0\", \"border-color\", \"#80e9c7\", true);"
     },
@@ -685,7 +685,7 @@
           "type": "float"
         }
       ],
-      "line": 1018,
+      "line": 1019,
       "description": "按像素设置纵向偏移，空 ID 指根滚动区。受范围限制和吸附影响。无页面、无视觉对象或该节点不是可滚动容器时返回 false。true 可表示已在该位置。",
       "example": "bool accepted = view.ScrollTo(\"jobs\", 120);"
     },
@@ -700,7 +700,7 @@
           "defaultExpression": "\"\""
         }
       ],
-      "line": 1037,
+      "line": 1038,
       "description": "返回当前纵向偏移像素，省略参数或传空 ID 读取根滚动区。无页面、无目标和位于顶部时均可能返回 0。",
       "example": "float y = view.GetScrollTop();"
     },
@@ -719,7 +719,7 @@
           "defaultExpression": "\"nearest\""
         }
       ],
-      "line": 1065,
+      "line": 1066,
       "description": "处理待刷新项，从内到外滚动可滚动祖先。支持 nearest、start、center、end。目标缺失、视口隐藏或路径上存在不可显示节点时返回 false。不会自动展开 details。",
       "example": "bool shown = view.ScrollIntoView(\"job2\", \"center\");"
     },
@@ -737,7 +737,7 @@
           "type": "ScriptCaller"
         }
       ],
-      "line": 1108,
+      "line": 1109,
       "description": "将当前视图内一个区分大小写的动作名映射到 void OnSave(DZWebEvent e)。同名注册覆盖旧处理器，多个名字可以共享一个 ScriptCaller。已注册的动作优先于远程 JSON 同名动作。",
       "example": "view.RegisterAction(\"save\", ScriptCaller.Create(OnSave));"
     },
@@ -751,7 +751,7 @@
           "type": "string"
         }
       ],
-      "line": 1113,
+      "line": 1114,
       "description": "删除该视图的指定动作。节点的标记仍保留，后续调用不再分派给原回调。",
       "example": "view.UnregisterAction(\"save\");"
     },
@@ -765,7 +765,7 @@
           "type": "string"
         }
       ],
-      "line": 1308,
+      "line": 1309,
       "description": "刷新待处理布局后激活可见且已创建 Frame 的节点，沿祖先寻找行为。无目标、不可见或未处理可返回 false。禁用节点会消费激活并返回 true，结果不能代表业务成功。",
       "example": "bool handled = view.Click(\"send\");"
     },
@@ -779,7 +779,7 @@
           "type": "string"
         }
       ],
-      "line": 1404,
+      "line": 1405,
       "description": "直接分派 form 的 onsubmit，不自动发 HTTP、不做浏览器校验。表单无效、缺少 onsubmit 或回调不可用返回 false。不要在同一提交回调里递归调用。",
       "example": "bool dispatched = view.SubmitForm(\"pack\");"
     }
@@ -799,7 +799,7 @@
           "type": "string"
         }
       ],
-      "line": 191
+      "line": 192
     },
     {
       "name": "DragScrollbar",
@@ -819,7 +819,7 @@
           "type": "bool"
         }
       ],
-      "line": 1001
+      "line": 1002
     },
     {
       "name": "OnMouseEnter",
@@ -839,7 +839,7 @@
           "type": "int"
         }
       ],
-      "line": 1230
+      "line": 1231
     },
     {
       "name": "OnMouseLeave",
@@ -863,7 +863,7 @@
           "type": "int"
         }
       ],
-      "line": 1236
+      "line": 1237
     },
     {
       "name": "OnMouseButtonDown",
@@ -887,7 +887,7 @@
           "type": "int"
         }
       ],
-      "line": 1248
+      "line": 1249
     },
     {
       "name": "OnMouseButtonUp",
@@ -911,7 +911,7 @@
           "type": "int"
         }
       ],
-      "line": 1281
+      "line": 1282
     },
     {
       "name": "OnClick",
@@ -935,7 +935,7 @@
           "type": "int"
         }
       ],
-      "line": 1300
+      "line": 1301
     },
     {
       "name": "OnKeyDown",
@@ -959,7 +959,7 @@
           "type": "int"
         }
       ],
-      "line": 1410
+      "line": 1411
     },
     {
       "name": "OnMouseWheel",
@@ -983,7 +983,7 @@
           "type": "int"
         }
       ],
-      "line": 1440
+      "line": 1441
     },
     {
       "name": "OnFocus",
@@ -1003,7 +1003,7 @@
           "type": "int"
         }
       ],
-      "line": 1520
+      "line": 1521
     },
     {
       "name": "OnFocusLost",
@@ -1023,7 +1023,7 @@
           "type": "int"
         }
       ],
-      "line": 1536
+      "line": 1537
     },
     {
       "name": "OnChange",
@@ -1047,7 +1047,7 @@
           "type": "bool"
         }
       ],
-      "line": 1544
+      "line": 1545
     }
   ]
 }
