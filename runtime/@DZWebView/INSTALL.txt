@@ -32,6 +32,7 @@ DZWebView  |  DayZ 1.30
 
 接入自己的 Mod
   只需加载 Addons\DZWebView.pbo。将 "DZWebView" 加入自己的 CfgPatches.requiredAddons[]。
+  本地页面的 <item-preview> 和 <player-preview> 已内置到核心。升级时移除独立的 DZWebViewItemPreview.pbo 和同名依赖，保留 "DZWebView"。客户端与专服同步更新核心。
   Addons\DZWebViewDemo.pbo 提供演示菜单和按键，可按需移出 Addons 目录。
   页面使用 UTF-8 的 HTML 和 CSS，交互回调用 Enforce Script 注册。接入示例见源码包 README.md。
 

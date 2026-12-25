@@ -8,6 +8,8 @@
 >
 > 用 UTF-8 HTML 描述结构，使用本手册列出的 CSS 子集，用 Enforce Script 持有 ref DZWebView 并绑定 ScriptCaller。所有动态文本走 SetData 或 SetText。宿主动作需有匹配的 RegisterAction 和 void 回调。远程页面的纯界面交互也可用动作 JSON，按远程页面章节实现。只调用业务 API，禁止杜撰方法、写 JavaScript 或直接依赖 DZW 内部类。
 >
+> 需要物品或角色模型时，先查“物品与角色预览”和“原生预览接口”。本地页面使用 `<item-preview>` 或 `<player-preview>`。远程页面用图片，或让宿主单独创建本地预览视图。
+>
 > 请交付可复制的文件树、各文件完整内容、CfgPatches 依赖、PBO 前缀、创建与清理方式，并列出 HTML ID、动作名、事件参数和绑定键的对应关系。遇到未实现的浏览器特性时说明限制并采用手册支持的替代方案。区分已知源码行为与实际运行结果。
 >
 > 我的 Mod 前缀为【填写】，现有菜单或入口为【填写】，页面需求为【填写】，数据来源与操作为【填写】。
@@ -18,6 +20,8 @@
 2. 在宿主布局放一个有实际宽高的 `FrameWidgetClass`。控制器在宿主创建后构造视图，使用成员 `ref` 保持引用。每个视图持有自己的数据、页面、动作表和 URL 订阅。
 3. 初始化时注册动作，设置初始数据，加载页面。页面加载成功后才按 ID 操作控件、展开模板。普通状态变化只更新对应键、类名或值。关闭时释放强引用。宿主负责光标、输入、HUD 和菜单生命周期。
 4. 文件页面以 PBO 虚拟路径加载，保留 HTML、CSS、layout 和贴图资源。字符串页面只使用传入的 CSS、style 块或行内样式。诊断客户端统一使用 1920×1080，通过改变宿主尺寸检查小屏布局。
+
+从旧版独立物品预览扩展升级时，移除 `DZWebViewItemPreview.pbo` 和调用方的 `"DZWebViewItemPreview"` 依赖，保留 `"DZWebView"` 和原有业务依赖。物品与角色预览均由核心提供。手动打包核心时保留 `gui/item.layout` 和 `gui/player.layout`。
 
 下面的最小示例可以放进现有客户端脚本模块。只需要一个已经创建的宿主 Widget。
 
@@ -64,6 +68,7 @@ m_Notice = null;
 | --- | --- |
 | 加载自己的页面 | `LoadFile` 读取带本地样式表的文件。小型弹窗用 `LoadHTML`。远程页面用 `LoadURL` 和 `GetOnURLLoaded`。配套服务支持持久缓存与按文件更新。保持页面 URL 稳定，重复调用 `LoadURL` 检查更新，`Refresh` 只重绘 |
 | 修改中文和动态列表 | `SetData` 配合 `{{key}}`。普通叶子用 `SetText`。`<template>` 配合 `Repeat` 和 `$index`，片段替换用 `SetInnerHTML` |
+| 展示物品或玩家 | 本地页用 `SetItemPreview` 指定物品类名。`<player-preview>` 默认跟随自己，用 `SetPlayerPreview` 指定已有角色。`RefreshPlayerPreview` 和 `GetPlayerPreviewWidget` 仅在客户端编译 |
 | 查节点、改样式 | `QueryIDs(".item")` 返回 ID 数组。`SetClass("item0", "selected", true)` 只改一个类。`SetStyleProperty` 更新一个声明。需要读取原生外框时才用 `GetWidgetById` |
 | 响应点击 | `data-action="save"` 配合 `RegisterAction("save", ScriptCaller.Create(OnSave))`。读取 `e.Argument` 获取 data-value，`e.Value` 获取控件值 |
 | 收集表单 | form 上写 `onsubmit="save"`，按钮写 `type="submit"`。`GetFormValues` 收集同名输入，`GetValue` 取单值。提交和校验由控制器完成 |
@@ -238,7 +243,7 @@ if (!m_WebView.LoadFile("YuTrader/gui/pages/trader/index.html"))
 
 # DZWebView 脚本 API
 
-适用范围为核心包 `DZWebView` 的 `3_Game` 模块。入口在 `source/DZWebView/Scripts/3_Game/DZWebView.c`。本章覆盖 47 个业务方法、构造和析构。末尾另列 12 个由引擎或组件自身调度的入口。
+适用范围为核心包 `DZWebView` 的 `3_Game` 模块。入口在 `source/DZWebView/Scripts/3_Game/DZWebView.c`。本章覆盖 51 个业务方法、构造和析构。末尾另列 13 个由引擎或组件自身调度的入口。接口清单中的 `clientOnly: true` 表示该声明位于 `#ifndef SERVER` 内。
 
 以下每个代码块是独立用法，`view` 代表宿主保存的实例。按 ID 查找时写 `"send"`，只有 `QueryIDs` 使用 `"#send"` 这样的选择器。方法名、ID、模板名、动作名和绑定键区分大小写。数组结果先赋给局部变量再遍历。带默认值的尾部参数可以省略。
 
@@ -274,7 +279,7 @@ Widget viewport = view.GetRoot();
 
 ### `void Show(bool visible = true)`
 
-隐藏时释放输入焦点、拖动、悬停与按下状态，可能触发 change、blur。Show() 重新显示并刷新。同一页、数据和动作继续保留。
+隐藏时释放输入焦点、拖动、悬停与按下状态，可能触发 change、blur。隐藏整页会释放角色预览控件，保留绑定。Show() 重新显示并刷新。同一页、数据和动作继续保留。
 
 ```cpp
 view.Show(false);
@@ -414,7 +419,7 @@ string label = view.GetText("title");
 
 ### `bool SetText(string id, string text)`
 
-直接替换普通文字叶子的文本。找不到目标、有绑定、有子节点、input 或 img 均返回 false。已绑定文本请改用 SetData。
+直接替换普通文字叶子的文本。找不到目标、有绑定、有子节点或目标为 input、img、item-preview、player-preview 时返回 false。已绑定文本请改用 SetData。
 
 ```cpp
 view.SetText("title", "补给登记");
@@ -450,6 +455,42 @@ bool ok = view.Repeat("jobs", "job-row", 3);
 
 ```cpp
 bool removed = view.RemoveElement("job2");
+```
+
+## 原生预览接口
+
+在客户端用 `LoadFile` 或 `LoadHTML` 加载页面，等目标节点存在后再设置预览。通过 `Repeat` 生成的节点要等模板展开后再绑定。`LoadURL` 页面及其动态片段不能创建预览。两个设置方法返回的是节点更新结果，模型要到绘制时才会出现。
+
+### `bool SetItemPreview(string id, string kind, float yaw = 0)`
+
+设置本地 `<item-preview>` 的 DayZ 物品类名和水平角度（度）。传空类名清空。ID 缺失、标签不符或来源为远程时返回 false。返回 true 也可能因类名无效而留空。
+
+```cpp
+view.SetItemPreview("supply", "FirstAidKit", 45);
+```
+
+### `bool SetPlayerPreview(string id, DayZPlayer player, float yaw = 0, float zoom = 1)`
+
+将本地 `<player-preview>` 绑定到已有的 DayZPlayer，设置水平角度（度）和缩放倍率。显示倍率限制在 0.62 至 3。传 null 清空，恢复跟随本机角色用 SetAttribute(id, "data-player", "self")。ID 缺失、标签不符或来源为远程时返回 false。
+
+```cpp
+view.SetPlayerPreview("survivor", g_Game.GetPlayer(), 30, 1.2);
+```
+
+### `bool RefreshPlayerPreview(string id)`
+
+仅客户端。先处理待绘制的更改，再同步角色、手持物和装备并刷新外观。目标没有可用的角色预览控件时返回 false。普通换装会自动同步，无需逐帧调用。
+
+```cpp
+bool ready = view.RefreshPlayerPreview("survivor");
+```
+
+### `PlayerPreviewWidget GetPlayerPreviewWidget(string id)`
+
+仅客户端。处理待绘制的更改后返回原生 PlayerPreviewWidget。节点、控件或角色尚未就绪时可返回 null。控件由视图管理，隐藏再显示、换页或列表重建后需重新获取。GetWidgetById 返回的是外层 Frame。
+
+```cpp
+PlayerPreviewWidget preview = view.GetPlayerPreviewWidget("survivor");
 ```
 
 ## 状态与样式
@@ -654,10 +695,11 @@ bool shown = view.ScrollIntoView("job2", "center");
 
 ## 引擎回调和组件内部入口
 
-以下签名也能在类上看到。前两项处理 REST 完成与滚动条拖动，其余由 DayZ 原生事件系统触发。业务层通过 `LoadURL`、滚动 API、动作注册和控件状态方法驱动视图，无需直接传入底层对象或伪造引擎事件。
+以下签名也能在类上看到。前三项处理 REST 完成、角色旋转和滚动条拖动，其余由 DayZ 原生事件系统触发。`DragPlayerPreview` 仅在客户端编译。业务层通过 `LoadURL`、预览属性、滚动 API、动作注册和控件状态方法驱动视图。
 
 ```cpp
 void FinishRequest(DZWPageRequest request, string error)
+void DragPlayerPreview(int mouseX, int mouseY, bool dragging)
 void DragScrollbar(int mouseX, int mouseY, bool dragging)
 override bool OnMouseEnter(Widget w, int x, int y)
 override bool OnMouseLeave(Widget w, Widget enterW, int x, int y)
@@ -697,6 +739,8 @@ override bool OnChange(Widget w, int x, int y, bool finished)
 | `span code small strong b em i mark u ins s del` | 行内文本。small 默认 0.84em。strong/b 加粗，em/i 斜体，mark 黄底黑字，u/ins 下划线，s/del 删除线。code 不会加载等宽字体 |
 | `pre blockquote br hr` | pre 保留换行和空格，默认不自动折行。blockquote 左右各留 2em。br 换行，hr 默认高 1px。br 和 hr 无需闭合 |
 | `img` | 行内图片，无需闭合。需有效 src 或 data-dayz-src。默认白色乘色，可声明 width、height。alt 可留给浏览器预览，游戏没有自动替代文本渲染 |
+| `item-preview` | 本地页面的原生 `ItemPreviewWidget`。行内元素，固有尺寸 48 × 48 px。用 `data-item` 指定物品类名 |
+| `player-preview` | 本地页面的原生 `PlayerPreviewWidget`。行内元素，固有尺寸 180 × 320 px。默认跟随本机角色，可选拖动旋转和滚轮缩放 |
 | `a` | `href="#job0"` 滚到本页目标，`href="#"` 回根页面顶部。其他地址不会自动打开浏览器或请求页面。跨页用命名动作 |
 | `ul ol li` | 列表符号、序号。ol 的 start 指定起始整数，li 的 value 改变本项和后续序号。默认 ul 左留 1.5em，ol 左留 2em |
 | `table caption thead tbody tfoot tr th td` | 表格及行组。th 默认居中、粗体。单元格支持 colspan，默认垂直居中。无 rowspan。显式写出希望选择器匹配的行组 |
@@ -717,6 +761,7 @@ override bool OnChange(Widget w, int x, int y, bool finished)
 | 动作 | `data-action data-value onclick oninput onchange onfocus onblur onsubmit ontoggle` | 名字固定。用 `RegisterAction` 更换处理器。`SetAttribute(id, "data-value", value)` 改变 e.Argument |
 | 控件 | `type name value checked readonly placeholder maxlength tabindex for open` | 通过 `SetValue`、`SetChecked`、`SetOpen` 更新当前状态。其他结构属性需要重建对应片段 |
 | 资源和导航 | `src data-dayz-src href rel as` | 可换 img 的 src 或 data-dayz-src。链接目标需要替换对应节点或改用命名动作 |
+| 物品与角色预览 | `data-item data-player data-yaw data-zoom data-interactive` | 用 `SetItemPreview` 换物品，`SetPlayerPreview` 绑定已有玩家，单个属性用 `SetAttribute` |
 | 列表和表格 | `start value colspan` | 仅按对应标签的规则解释，改变结构时重建片段 |
 
 布尔属性由**是否存在**判断，`disabled="false"` 仍会禁用，`checked="0"` 仍会选中。初始关闭请省略该属性。`GetAttribute` 读不到当前输入值、当前勾选状态与计算后的 CSS。用 `GetValue`、`IsChecked`、`IsOpen` 读取交互状态。检查空值属性是否存在时，可以按 `QueryIDs("#send[disabled]")` 获得快照。
@@ -758,8 +803,54 @@ void OnChoose(DZWebEvent e)
 1. `Repeat` 仅替换模板源码中的 `$index`。第一次迭代产出 `job0`、`data-value="0"` 和 `{{job.0.state}}`。模板内每个需要重复的 ID 都要加索引。重复显示到两个容器时，两个容器中的 ID 仍须互异。
 2. `{{job.0.state}}` 使用完整字符串作为键。去掉键两端空白，不求值，不访问对象成员，不支持条件、循环和过滤器。空键及缺少 `}}` 会报错。没有绑定值时显示空串。
 3. 绑定只作用于文本。`src="{{icon}}"` 或 `class="{{state}}"` 不会插值。更新图片用 `SetAttribute`，切换状态用 `SetClass`。普通无绑定叶子用 `SetText`。不要把玩家昵称等文本拼进 HTML。
-4. `SetInnerHTML`、`AppendHTML` 需要已存在的容器，排除 input、img、br、hr。片段不能声明 head、style、link、template 或 script。先解析、检查 ID，再改旧树。替换会丢弃原子树的焦点和输入状态。需要保留时先存入控制器。
+4. `SetInnerHTML`、`AppendHTML` 需要已存在的容器，排除 input、img、item-preview、player-preview、br、hr。片段不能声明 head、style、link、template 或 script。先解析、检查 ID，再改旧树。替换会丢弃原子树的焦点和输入状态。需要保留时先存入控制器。
 5. 同一个实例换页仍保留键值。可用 `SetData(key, "")` 清空显示内容。跨玩家或会话需要隔离数据时销毁旧实例。
+
+## 物品与角色预览
+
+两个标签随核心 `DZWebView.pbo` 提供。使用 `LoadFile` 或 `LoadHTML` 加载可信的本地页面，标签内留空并写出结束标签。列表可以在模板中声明预览，等 `Repeat` 成功后按展开的 ID 绑定数据。`LoadURL` 页面、远程页面中的动态片段及展开后的模板均禁止创建这些节点。
+
+```html
+<item-preview id="supply" data-item="FirstAidKit" data-yaw="30"
+              style="width:128px;height:128px"></item-preview>
+<player-preview id="survivor" data-player="self" data-zoom="1"
+                data-interactive="true" style="width:270px;height:480px"></player-preview>
+```
+
+| 属性 | 适用标签 | 行为 |
+| --- | --- | --- |
+| `data-item` | 物品 | 使用 `CfgVehicles`、`CfgWeapons` 或 `CfgMagazines` 中可创建的物品类名。空串清空。这里只按类名生成展示模型，实际物品的耐久、配件和数量需另行展示 |
+| `data-yaw` | 两者 | 水平角度，单位为度，默认为 0。只改角度时用 `SetAttribute`，可以保留当前绑定 |
+| `data-player` | 角色 | 省略或写 `self` 时等待并跟随本机角色，重生后重新绑定。`none` 保留空位。`bound` 由 `SetPlayerPreview` 设置，手写该值不能选中玩家 |
+| `data-zoom` | 角色 | 默认 1，显示时限制为 0.62 至 3 倍。只缩放内容区内的模型，不改变元素的布局尺寸 |
+| `data-interactive` | 角色 | 默认关闭。值为 `"true"` 且节点可交互时，按住鼠标左键横向拖动旋转，滚轮缩放。用 `GetAttribute` 读取更新后的 `data-yaw` 和 `data-zoom` |
+
+**切换物品**　页面数据绑定只更新文字。清单选中项改变时，把可信的物品类名传给预览控件。重复设置同一类名只调整朝向，空串清除模型。
+
+```cpp
+// 选中绷带时传 "BandageDressing"，取消选择时传 ""
+void SelectSupply(string kind)
+{
+    m_WebView.SetItemPreview("supply", kind, 45);
+}
+```
+
+**显示指定角色**　只需要自己时保留 `self`。要固定显示客户端已有的某个角色时，由控制器传入 `DayZPlayer`。即使传入的是当前玩家，绑定也只跟随该对象。对象消失后预览留空。
+
+```cpp
+// 放在持有 m_WebView 的客户端控制器中
+void ShowSurvivor(DayZPlayer target)
+{
+    m_WebView.SetPlayerPreview("survivor", target, 30, 1.2);
+}
+
+void FollowLocalSurvivor()
+{
+    m_WebView.SetAttribute("survivor", "data-player", "self");
+}
+```
+
+传 `SetPlayerPreview("survivor", null)` 可清空。可见预览约每 0.2 秒同步手持物和直接装备，必要时用 `RefreshPlayerPreview("survivor")` 立即刷新。访问原生控件用 `GetPlayerPreviewWidget("survivor")`，先检查返回值。隐藏、换页或列表回收后重新获取。请让视图管理控件和展示模型，关闭预览不会删除玩家。
 
 ## 本地图像与路径
 
@@ -823,10 +914,13 @@ void OnChoose(DZWebEvent e)
 | `checkbox` 与 `radio` | 更新勾选状态，依次发送已声明的 input、change、click。已选中的 radio 再次点击只执行显式 click。自动取消的同组项不单独发送 change |
 | 文本输入 | 用户改变内容触发 input。编辑完成、Enter 或失焦会提交尚未提交的 change。失焦后发送 blur，之后新控件发送 focus。同一次已提交的修改不会重复发送 change |
 | `details` | 点击直接子节点 summary 改变 open，再向 details 发送 toggle。非空同名的其他 details 被关闭，不额外派发 toggle |
+| `player-preview` | `data-interactive="true"` 且角色已显示、节点未禁用时，左键横拖更新 `data-yaw`，滚轮每单位改变 `data-zoom` 0.1。缩放到限值后继续向外滚动，可交由滚动容器处理。旋转和缩放不发送 input 或 change |
 | `form` | 普通提交按钮或单行输入按 Enter 触发 onsubmit。输入框 Enter 会先提交待处理的 change。type=reset 按钮恢复表单，不发送 reset 事件 |
 | 程序更新 | `SetValue`、`SetChecked`、`SetOpen`、`ResetForm` 不主动发送对应编辑或切换事件。`Focus`、`Blur` 和隐藏当前正在编辑的节点可能触发焦点相关事件。`Click` 用于主动激活 |
 
 同名 radio 以所属 form 和非空 name 分组，表单外的同名单选项也共享同一个空归属。初始标记只给组内一项写 checked。details 同名分组覆盖整个页面。表单内普通动作按钮显式写 `type="button"`，提交按钮用 `<button type="submit">`，并把 onsubmit 放到 form。不要在提交按钮上再注册同一个 click 动作。
+
+需要保存当前视角时，在确认按钮的动作中读取 `m_WebView.GetAttribute("survivor", "data-yaw")` 和 `m_WebView.GetAttribute("survivor", "data-zoom")`。没有写过属性时会得到空串，角度和倍率的显示默认值分别为 0 和 1。清单中的非交互预览建议省略 `data-interactive`，保留外层滚动。
 
 ## 可复制的表单片段
 
@@ -955,7 +1049,7 @@ input:checked + label { color: var(--accent); }
 
 - 相同优先级后写覆盖先写。先应用匹配规则，再应用行内样式，`!important` 可覆盖普通声明。自定义属性 `--name` 区分大小写并沿祖先查找，`var()` 支持嵌套回退，无法解析的值会跳过。使用 `SetStyleProperty("page", "--accent", "#f0cf8a")` 可更新一个子树的主题。
 - 默认继承多项文字样式、列表标记、visibility 和 pointer-events。部分字体声明支持显式 inherit。避免将 initial、unset、revert 或 inherit 当作所有属性通用的重置方式，需撤销行内覆盖时用 `SetStyleProperty(id, name, "")`。
-- 伪元素可以参与普通流、Flex、Grid 或绝对定位。生成文字不会解析成 HTML，不计入 GetText 和结构序号。img、input、br、hr 及 display 为 table、table-row、table-row-group 的节点不生成。需装饰时放到外层容器。
+- 伪元素可以参与普通流、Flex、Grid 或绝对定位。生成文字不会解析成 HTML，不计入 GetText 和结构序号。img、item-preview、player-preview、input、br、hr 及 display 为 table、table-row、table-row-group 的节点不生成。需装饰时放到外层容器。
 - 识别 `/* 注释 */`、`@media`、`@keyframes`、`@-webkit-keyframes`，跳过 `@charset`。不使用 `@import`、`@supports`、`@font-face`、`@layer`、通用 CSS 嵌套、`:has()`、`:focus-visible`、`::placeholder` 或 `::marker`。
 
 ```css
@@ -1084,6 +1178,8 @@ m_WebView.ScrollTo("jobs", 0);
 
 父级圆角不会对所有子控件做圆角裁剪。贴边图片需要相应圆角，本地图片的圆角显示可能增加条带控件。`set:` 图集保留原始 UV。文字、编辑框和命中区域仍受原生控件及像素取整影响。
 
+`item-preview` 和 `player-preview` 按扣除边框和内边距后的内容区定位，跟随元素缩放和透明度。模型按矩形裁剪，`border-radius` 负责背景与边框。建议用 `padding` 为圆角留出空间。`object-fit` 和 `object-position` 只控制图片。调整角色模型大小用 `data-zoom`，水平朝向用 `data-yaw`。
+
 ## 变换和动效入口
 
 `transform`、`scale`、`transform-origin`、`transition`、`animation` 与相应长属性见“动画、过渡与变换”章节。静态布局可用的属性多于动画能插值的属性。未列出的 CSS 功能先查实现，再决定是否使用。不要直接复制浏览器框架生成的整份样式表。
@@ -1211,6 +1307,12 @@ void PreviewLampMiddle()
 
 动画使用 DayZ GUI 更新队列，每帧按实际经过的秒数采样。普通图片的常用适配模式和动态纯色圆点保留小数坐标，圆点和圆形光晕使用共享的灰度距离遮罩。按钮命中与裁剪边界按像素对齐。宿主进入后台或游戏帧率下降时，连续两次绘制之间的距离会变大。
 
+## 原生预览的开销与释放
+
+物品预览按类名创建一个仅在本机使用、禁用模拟且不持久化的展示实体。旋转同类物品时复用该实体，换类、清空、隐藏节点或释放视图时清理。物资清单可以只给选中项保留一个预览，其他行用名称和图标。
+
+角色预览用原生 `PlayerPreviewWidget` 引用已有玩家。只在有角色预览的页面上检查手持物和直接穿戴的装备，间隔约 0.2 秒。隐藏节点或调用 `Show(false)` 时释放角色控件并保留绑定，显示后按需重建。列表回收行会释放对应控件，重新滚入后按节点状态恢复。请保存节点 ID，避免长期持有原生控件。
+
 ## 可复用写法
 
 下面的卡片布局会随宿主宽度改变列数。只给滚动容器的直接子项加 `content-visibility: auto` 即可按可视范围建立和释放 Widget，保留节点、布局、选择器和输入值。该优化减少屏幕外控件数量，完整 DOM 和布局仍有成本。
@@ -1250,6 +1352,7 @@ m_View.ScrollIntoView("item0", "center");
 ## 与桌面浏览器的差异
 
 - 目标是游戏内的菜单、公告、列表、图文和表单。没有 JavaScript、浏览器 DOM、任意网页导航、网页字体、视频、iframe 或第三方前端框架运行环境。
+- `<item-preview>` 与 `<player-preview>` 依赖 DayZ 客户端。浏览器只能对照布局，可用 `display: inline-block` 和明确宽高为模型留位。
 - 不支持完整 CSS 规范。没有通用 CSS 嵌套规则、@import、:has()、命名网格区域、rowspan、固定定位、横向滚动、多层背景、滤镜或任意变换矩阵。暂未实现 select、textarea 和完整 HTML5 表单校验。
 - 默认样式针对游戏 UI 设置。要与浏览器对照，建议显式设置 `* { box-sizing: border-box; margin: 0; padding: 0; }`，并写清行高、间距、控件颜色和尺寸。建议页面文件使用 UTF-8，外部 CSS 使用小写关键字。
 - 文字使用 DayZ 的 `sdf_NotoSansCJK-Light28`，根据屏幕高度校正原生字号。字体粗细、字宽、按钮尺寸、插入光标和浏览器会有差异。非零字距为逐字定位，避免给长段落设置大范围字距。单行编辑依赖原生 EditBox。
@@ -1259,6 +1362,8 @@ m_View.ScrollIntoView("item0", "center");
 # 远程页面、图片和交互
 
 `LoadURL` 可以加载受信任站点的 HTML、同源外部 CSS、图片和可选的 JSON 交互配置。页面仍由 DayZ 原生控件绘制。`<script>` 会导致解析失败。模型、游戏逻辑、RPC、权限和业务数据由本地 Mod 与专服负责。
+
+`LoadURL` 拒绝 `<item-preview>` 和 `<player-preview>`。`SetInnerHTML`、`AppendHTML` 以及 `Repeat` 展开的片段沿用远程页面限制。远程页需要商品图时可用 `img`。需要实时模型时，在宿主中使用独立的本地视图，由 `LoadFile` 或 `LoadHTML` 创建预览，交给客户端脚本更新。
 
 ## 在本机打开示例
 
@@ -1503,7 +1608,8 @@ Print(string.Format("[FieldPanel] viewport %1 x %2", width, height));
 | `Malformed {{key}} binding` | 键为空或缺少结束花括号。显示空白但没报错时，检查 `SetData` 是否拼出了相同的完整键 |
 | `Expected a named action with at most one string argument` | 优先改用 data-action 和 data-value。onclick 仅接受动作名、空括号或单个字符串实参 |
 | `Page resources must be declared outside the fragment` | 把 style、template 等资源放回主页面。只替换容器的内容 |
-| `Expected a container`、`Invalid repeat count or template` | 先完成页面加载，再按裸 ID 查容器和模板。检查 count 非负，容器不能是 input、img、br、hr |
+| `Expected a container`、`Invalid repeat count or template` | 先完成页面加载，再按裸 ID 查容器和模板。检查 count 非负，容器不能是 input、img、item-preview、player-preview、br、hr |
+| `item-preview is only available in local documents` 或 `player-preview is only available in local documents` | 将预览放在 `LoadFile` 或 `LoadHTML` 加载的本地页。`LoadURL` 的片段和模板展开也受同样限制，远程页可使用图片 |
 | `Stylesheet links require LoadFile` | 字符串页面使用内嵌样式。LoadFile 接受本地样式表，LoadURL 接受同源样式表 |
 | `CSS: Invalid selector`、`CSS: Unsupported rule` | 移除未实现的伪类、浏览器专用 at 规则、普通 CSS 嵌套。一个无效分组可以导致整份页面解析失败 |
 | `CSS: Invalid declaration`、`Missing value for` | 每条声明写完属性和值，检查括号、引号与花括号。SetStyle 只传声明列表，SetStyleProperty 仅传一条属性 |
@@ -1523,6 +1629,10 @@ Print(string.Format("[FieldPanel] viewport %1 x %2", width, height));
 | 现象 | 优先检查 |
 | --- | --- |
 | 能查到 ID，GetWidgetById 却为空 | QueryIDs 查询文档。先检查是否隐藏，展开外层 details，再用 ScrollIntoView。普通更新后需要立即测量时调用 Refresh，避免缓存旧页面 Widget |
+| 预览方法未定义或脚本重复定义 | 确认只加载一份含预览的 `DZWebView.pbo`，移除旧 `DZWebViewItemPreview.pbo` 及其依赖名。`RefreshPlayerPreview` 和 `GetPlayerPreviewWidget` 仅在客户端编译 |
+| `SetItemPreview` 返回 true 但没有模型 | 检查游戏中是否加载对应物品 Mod，参数应为可创建的类名。`data-item="{{kind}}"` 不会绑定属性。检查核心中的 `gui/item.layout` 和内容区尺寸 |
+| `GetPlayerPreviewWidget` 返回 null | 检查 `gui/player.layout`、角色是否已创建、节点与宿主是否可见。指定角色离开后可用 `SetAttribute(id, "data-player", "self")` 切回本机。列表项滚入后重新获取 |
+| 角色无法旋转或缩放 | 在 `player-preview` 上写 `data-interactive="true"`，检查模型是否已显示、是否禁用、是否有上层控件遮挡或 `pointer-events: none`。物品模型的朝向由脚本设置 |
 | 按钮没有响应 | HTML 动作名和 RegisterAction 的字符串应完全相同。确认回调对象仍存活、没有被同名注册覆盖。检查 disabled、pointer-events、遮挡和视图显示状态。Click 返回 true 也可能是禁用节点消费了激活 |
 | 提交按钮点击后没进 onsubmit | 在 form 上注册 onsubmit，按钮写 type=submit 且移除显式 click。普通按钮加 type=button。GetFormValues 需要 input 的 name，按表单 ID 和 name 查 |
 | 选中样式和数据不一致 | `[checked]` 读初始标记，`:checked` 读当前状态。API 赋值不自动触发 change，控制器要同步更新派生数据 |

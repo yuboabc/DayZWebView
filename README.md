@@ -15,6 +15,7 @@ DZWebView 在游戏内自行解析 HTML 和 CSS，计算元素尺寸与位置，
 | 你想做的事 | 当前实现 |
 | --- | --- |
 | 设计中文面板 | 支持 UTF-8 文本、Flex、Grid、表格、媒体查询、滚动、渐变、圆角和阴影等[样式子集](docs/CSS.md) |
+| 预览物品和角色 | 在本地页面嵌入 [DayZ 原生预览](docs/HTML.md#物品与角色预览)，显示物品模型、玩家装备和手持物，支持拖动角色旋转和滚轮缩放 |
 | 更新动态列表与表单 | 用 `{{key}}` 绑定文本，`template` 和 `Repeat` 展开列表，`RegisterAction` 处理[按钮与表单事件](docs/EVENTS.md) |
 | 制作动效 | 支持过渡、关键帧、缩放、循环呼吸灯、贝塞尔与弹性曲线，详见[动画手册](docs/ANIMATION.md) |
 | 更新界面而不重打 PBO | `LoadURL` 异步获取受信任站点的 HTML、同源 CSS、图片和 JSON 动作配置。首次加载显示骨架屏，刷新时保留原页面 |
@@ -70,7 +71,7 @@ python -B .\tools\remote\serve.py
 | --- | --- |
 | 整个仓库 | 先读 [llms.txt](llms.txt) 和 [docs/README.md](docs/README.md)，新建面板再读[目录规范](docs/PROJECT_STRUCTURE.md)，按需加载相关章节 |
 | 只能上传附件 | 上传 [DZWebView-AI.md](DZWebView-AI.md)。包含接入、API、HTML、CSS、事件、动画、远程协议、签到接入和完整的 FieldPanel 源码 |
-| 能用工具查找接口 | 用 [docs/api.json](docs/api.json) 的 `methods[].name` 精确匹配 47 个业务方法，按[详细说明](docs/API.md)核对用途。构造与析构见 `lifecycle`，不要调用 `internalHooks` |
+| 能用工具查找接口 | 用 [docs/api.json](docs/api.json) 的 `methods[].name` 精确匹配 51 个业务方法，按[详细说明](docs/API.md)核对用途。`clientOnly: true` 表示仅在客户端编译。构造与析构见 `lifecycle`，不要调用 `internalHooks` |
 
 **只给 AI 一个 GitHub 链接时**，在仓库中打开 [llms.txt](llms.txt)，点击 **Raw** 并复制完整地址。让 AI 以该地址所在目录为根，读取索引里的相对路径。开发已发布的旧版 Mod 时，先在 GitHub 切换到对应的标签或提交，再复制链接。无法访问仓库的 AI 可以直接使用单文件手册。
 
@@ -93,6 +94,7 @@ $api.methods | Where-Object name -eq 'LoadURL' | Format-List signature,parameter
 有仓库时用 docs/api.json 的 methods 和 docs/API.md 核对接口，只有附件时查手册的 API 章节。
 按 HTML、CSS、EVENTS 的范围实现，先报告不支持的属性或能力。
 使用 Enforce Script 处理交互，不写 JavaScript。远程页面额外遵循 REMOTE 章节。
+需要原生物品或角色模型时查 HTML 和 API 的预览章节，仅在本地页面使用预览标签。
 请交付完整目录、HTML、CSS、布局、控制器、依赖和打开方式。
 列出 ID、动作名、绑定键与脚本回调的对应关系，注明还需要接入的业务接口。
 ```
@@ -173,6 +175,27 @@ void OnAcknowledge(DZWebEvent e)
 
 新面板的页面与私有样式放在 `gui/pages/<page>/`，共享样式和图片放在 `gui/shared/`，宿主布局放在 `gui/layouts/`，面板控制器放在 `Scripts/5_Mission/UI/<Panel>/`。详见[命名和目录规范](docs/PROJECT_STRUCTURE.md)。
 
+### 在本地页面预览物品与角色
+
+`LoadFile` 和 `LoadHTML` 加载的页面可以直接使用 `ItemPreviewWidget` 和 `PlayerPreviewWidget`。以下示例显示急救包和本机角色。按住鼠标左键横向拖动可旋转角色，滚轮可缩放。移除 `data-interactive` 即可关闭交互。
+
+```html
+<item-preview id="supply" data-item="FirstAidKit" width="128" height="128"></item-preview>
+<player-preview id="survivor" data-player="self" data-interactive="true"
+                width="270" height="480"></player-preview>
+```
+
+页面加载后，可以直接修改预览内容。下面的调用将物品换成绷带，并让角色转向 30 度。
+
+```cpp
+m_WebView.SetItemPreview("supply", "BandageDressing", 45);
+m_WebView.SetAttribute("survivor", "data-yaw", "30");
+```
+
+`self` 会跟随本机角色重生。固定显示某个 `DayZPlayer` 用 `SetPlayerPreview`，立即刷新外观用 `RefreshPlayerPreview`，获取原生控件用 `GetPlayerPreviewWidget`。用法见[标签与属性](docs/HTML.md#物品与角色预览)和[脚本接口](docs/API.md#原生预览接口)。`LoadURL` 页面不接受这两个标签。
+
+两种预览已合并到 `DZWebView.pbo`。从旧版升级时，移除独立的 `DZWebViewItemPreview.pbo` 和同名依赖，保留 `"DZWebView"` 及其他业务依赖。客户端和专服使用同一版核心。
+
 ## 每日签到示例
 
 [业务源码与服主配置](source/DailyCheckIn/README.md) · [远程页面](tools/remote/gui/pages/daily-check-in/) · [页面和回调对应表](docs/DAILY_CHECK_IN.md) · [服务端发奖](source/DailyCheckIn/Scripts/4_World/DCRCheckInService.c)
@@ -199,4 +222,4 @@ void OnAcknowledge(DZWebEvent e)
 
 ## 实测范围
 
-[诊断记录与源码导航](docs/DIAGNOSTICS.md) 记录了 DayZ 1.30、1920×1080 离线诊断环境中的核心渲染、本地演示与本机远程路书。FieldPanel、每日签到多人专服流程、公网 HTTPS 和签名联机仍需在目标环境验证。正式联机前请按服务器要求签名。
+[诊断记录与源码导航](docs/DIAGNOSTICS.md) 记录了 DayZ 1.30、1920×1080 离线诊断环境中的核心渲染、本地演示与本机远程路书。合并后的物品和角色预览、FieldPanel、每日签到多人专服流程、公网 HTTPS 和签名联机仍需在目标环境验证。正式联机前请按服务器要求签名。

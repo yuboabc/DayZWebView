@@ -41,10 +41,13 @@ void OnChoose(DZWebEvent e)
 | `checkbox` 与 `radio` | 更新勾选状态，依次发送已声明的 input、change、click。已选中的 radio 再次点击只执行显式 click。自动取消的同组项不单独发送 change |
 | 文本输入 | 用户改变内容触发 input。编辑完成、Enter 或失焦会提交尚未提交的 change。失焦后发送 blur，之后新控件发送 focus。同一次已提交的修改不会重复发送 change |
 | `details` | 点击直接子节点 summary 改变 open，再向 details 发送 toggle。非空同名的其他 details 被关闭，不额外派发 toggle |
+| `player-preview` | `data-interactive="true"` 且角色已显示、节点未禁用时，左键横拖更新 `data-yaw`，滚轮每单位改变 `data-zoom` 0.1。缩放到限值后继续向外滚动，可交由滚动容器处理。旋转和缩放不发送 input 或 change |
 | `form` | 普通提交按钮或单行输入按 Enter 触发 onsubmit。输入框 Enter 会先提交待处理的 change。type=reset 按钮恢复表单，不发送 reset 事件 |
 | 程序更新 | `SetValue`、`SetChecked`、`SetOpen`、`ResetForm` 不主动发送对应编辑或切换事件。`Focus`、`Blur` 和隐藏当前正在编辑的节点可能触发焦点相关事件。`Click` 用于主动激活 |
 
 同名 radio 以所属 form 和非空 name 分组，表单外的同名单选项也共享同一个空归属。初始标记只给组内一项写 checked。details 同名分组覆盖整个页面。表单内普通动作按钮显式写 `type="button"`，提交按钮用 `<button type="submit">`，并把 onsubmit 放到 form。不要在提交按钮上再注册同一个 click 动作。
+
+需要保存当前视角时，在确认按钮的动作中读取 `m_WebView.GetAttribute("survivor", "data-yaw")` 和 `m_WebView.GetAttribute("survivor", "data-zoom")`。没有写过属性时会得到空串，角度和倍率的显示默认值分别为 0 和 1。清单中的非交互预览建议省略 `data-interactive`，保留外层滚动。
 
 ## 可复制的表单片段
 

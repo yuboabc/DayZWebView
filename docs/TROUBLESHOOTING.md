@@ -25,7 +25,8 @@ Print(string.Format("[FieldPanel] viewport %1 x %2", width, height));
 | `Malformed {{key}} binding` | 键为空或缺少结束花括号。显示空白但没报错时，检查 `SetData` 是否拼出了相同的完整键 |
 | `Expected a named action with at most one string argument` | 优先改用 data-action 和 data-value。onclick 仅接受动作名、空括号或单个字符串实参 |
 | `Page resources must be declared outside the fragment` | 把 style、template 等资源放回主页面。只替换容器的内容 |
-| `Expected a container`、`Invalid repeat count or template` | 先完成页面加载，再按裸 ID 查容器和模板。检查 count 非负，容器不能是 input、img、br、hr |
+| `Expected a container`、`Invalid repeat count or template` | 先完成页面加载，再按裸 ID 查容器和模板。检查 count 非负，容器不能是 input、img、item-preview、player-preview、br、hr |
+| `item-preview is only available in local documents` 或 `player-preview is only available in local documents` | 将预览放在 `LoadFile` 或 `LoadHTML` 加载的本地页。`LoadURL` 的片段和模板展开也受同样限制，远程页可使用图片 |
 | `Stylesheet links require LoadFile` | 字符串页面使用内嵌样式。LoadFile 接受本地样式表，LoadURL 接受同源样式表 |
 | `CSS: Invalid selector`、`CSS: Unsupported rule` | 移除未实现的伪类、浏览器专用 at 规则、普通 CSS 嵌套。一个无效分组可以导致整份页面解析失败 |
 | `CSS: Invalid declaration`、`Missing value for` | 每条声明写完属性和值，检查括号、引号与花括号。SetStyle 只传声明列表，SetStyleProperty 仅传一条属性 |
@@ -45,6 +46,10 @@ Print(string.Format("[FieldPanel] viewport %1 x %2", width, height));
 | 现象 | 优先检查 |
 | --- | --- |
 | 能查到 ID，GetWidgetById 却为空 | QueryIDs 查询文档。先检查是否隐藏，展开外层 details，再用 ScrollIntoView。普通更新后需要立即测量时调用 Refresh，避免缓存旧页面 Widget |
+| 预览方法未定义或脚本重复定义 | 确认只加载一份含预览的 `DZWebView.pbo`，移除旧 `DZWebViewItemPreview.pbo` 及其依赖名。`RefreshPlayerPreview` 和 `GetPlayerPreviewWidget` 仅在客户端编译 |
+| `SetItemPreview` 返回 true 但没有模型 | 检查游戏中是否加载对应物品 Mod，参数应为可创建的类名。`data-item="{{kind}}"` 不会绑定属性。检查核心中的 `gui/item.layout` 和内容区尺寸 |
+| `GetPlayerPreviewWidget` 返回 null | 检查 `gui/player.layout`、角色是否已创建、节点与宿主是否可见。指定角色离开后可用 `SetAttribute(id, "data-player", "self")` 切回本机。列表项滚入后重新获取 |
+| 角色无法旋转或缩放 | 在 `player-preview` 上写 `data-interactive="true"`，检查模型是否已显示、是否禁用、是否有上层控件遮挡或 `pointer-events: none`。物品模型的朝向由脚本设置 |
 | 按钮没有响应 | HTML 动作名和 RegisterAction 的字符串应完全相同。确认回调对象仍存活、没有被同名注册覆盖。检查 disabled、pointer-events、遮挡和视图显示状态。Click 返回 true 也可能是禁用节点消费了激活 |
 | 提交按钮点击后没进 onsubmit | 在 form 上注册 onsubmit，按钮写 type=submit 且移除显式 click。普通按钮加 type=button。GetFormValues 需要 input 的 name，按表单 ID 和 name 查 |
 | 选中样式和数据不一致 | `[checked]` 读初始标记，`:checked` 读当前状态。API 赋值不自动触发 change，控制器要同步更新派生数据 |

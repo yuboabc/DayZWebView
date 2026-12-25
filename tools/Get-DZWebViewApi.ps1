@@ -27,8 +27,11 @@ $result = [ordered]@{
 }
 
 $inEvent = $false
+$clientOnly = $false
 for ($i = 0; $i -lt $lines.Length; $i++) {
     $line = $lines[$i]
+    if ($line -eq '#ifndef SERVER') { $clientOnly = $true }
+    if ($line -eq '#endif') { $clientOnly = $false }
     if ($line -eq 'class DZWebEvent') { $inEvent = $true }
     if ($line -eq '}') { $inEvent = $false }
     if ($inEvent -and $line -match '^    (\w+) (\w+);$') {
@@ -55,7 +58,8 @@ for ($i = 0; $i -lt $lines.Length; $i++) {
         if ($parts.Length -gt 1) { $inputParam.defaultExpression = $parts[1] }
         $entry.parameters += $inputParam
     }
-    if ($signature.StartsWith('override ') -or $name -in 'FinishRequest', 'DragScrollbar') {
+    if ($clientOnly) { $entry.clientOnly = $true }
+    if ($signature.StartsWith('override ') -or $name -in 'FinishRequest', 'DragScrollbar', 'DragPlayerPreview') {
         $result.internalHooks += $entry
         continue
     }

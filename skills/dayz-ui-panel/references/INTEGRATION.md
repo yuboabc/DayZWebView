@@ -35,6 +35,12 @@ if (!m_WebView.LoadFile("FieldPanel/gui/pages/duty/index.html") || !m_WebView.Re
 
 **通用约定**　`QueryIDs("#ok")` 接受选择器，其他带节点 ID 的调用写 `"ok"`。模板名、ID、动作名、数据键要分别对齐。`GetElementById`、`SetHTML`、`ExecuteJavaScript`、`AddEventListener`、`AddClass`、`SetCSS` 都没有对应的同名方法。需要的操作从业务 API 章节选取。
 
+## 接入原生预览
+
+先确认项目加载的核心有 `SetItemPreview` 和 `SetPlayerPreview`。两者都在[随附核心](../assets/DZWebView.pbo)内。升级独立扩展时移除 `DZWebViewItemPreview.pbo` 及其同名依赖，保留 `"DZWebView"` 和已有业务依赖。手动打包时保留核心的 `gui/item.layout` 和 `gui/player.layout`。
+
+用 `LoadFile` 或 `LoadHTML` 加载[预览标签](HTML.md#物品与角色预览)，在页面就绪或 `Repeat` 成功后按 ID 调用[预览接口](API.md#原生预览接口)。清单可以只为选中项创建一个 `<item-preview>`，用 `SetItemPreview` 切换类名，另用 `SetData` 显示数量和耐久。`<player-preview>` 默认跟随本机角色重生。要求展示其他玩家时传入已有的 `DayZPlayer`，不能用字符串 ID 代替。角色控件由核心管理，隐藏或换页后重新获取。
+
 ## 远程面板
 
 核对所用版本。外链与图片需要 `DZWRemoteResources`，自动骨架屏需要 `DZWLoading`，跨重启缓存和增量更新还需要 `DZWPageCache` 与服务端清单。需要远程资源时使用配套核心，确保只加载一份。用独立视图加载宿主指定的可信地址。入口示例、同源 CSS、纹理响应和动作协议见 [远程页面](REMOTE.md)。按项目实际 URL 配置，`127.0.0.1` 只适用于同机调试。

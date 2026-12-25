@@ -13,6 +13,10 @@ class DZWVisual
     protected ButtonWidget m_Button;
     protected CanvasWidget m_Mark;
     protected ref DZWImage m_Image;
+#ifndef SERVER
+    protected ref DZWItemPreview m_ItemPreview;
+    ref DZWPlayerPreview PlayerView;
+#endif
     protected ref DZWImage m_Backdrop;
     protected TextWidget m_Hint;
     protected TextWidget m_ListMarker;
@@ -82,7 +86,12 @@ class DZWVisual
         }
         else if (node.Tag == "img")
             m_Image = new DZWImage(Frame, 1);
-
+#ifndef SERVER
+        else if (node.Tag == "item-preview")
+            m_ItemPreview = new DZWItemPreview(Frame);
+        else if (node.Tag == "player-preview")
+            PlayerView = new DZWPlayerPreview(NewFrame(Frame, 2, node));
+#endif
     }
 
     protected void TextRun(DZWStyle s, int index, string text, float x, float y, float width)
@@ -441,7 +450,7 @@ class DZWVisual
         else
             Frame.ClearFlags(WidgetFlags.IGNOREPOINTER, false);
 
-        if (s.Hidden || m_Image)
+        if (s.Hidden || node.IsMedia())
             Frame.SetFlags(WidgetFlags.CLIPCHILDREN, false);
         else
             Frame.ClearFlags(WidgetFlags.CLIPCHILDREN, false);
@@ -555,6 +564,12 @@ class DZWVisual
 
         if (m_Image)
             m_Image.Paint(node, false, m_Pose);
+#ifndef SERVER
+        if (m_ItemPreview)
+            m_ItemPreview.Paint(node, m_Pose);
+        if (PlayerView)
+            PlayerView.Paint(node, m_Pose);
+#endif
 
         if (node.Tag == "li" || node.Tag == "summary")
         {
@@ -799,6 +814,12 @@ class DZWVisual
 
     protected void Hide(DZWNode node, array<DZWNode> active)
     {
+#ifndef SERVER
+        if (m_ItemPreview)
+            m_ItemPreview.Clear();
+        if (PlayerView)
+            PlayerView.Clear();
+#endif
         Frame.Show(false, false);
         m_Visible = false;
         if (m_Transition || m_Animations)

@@ -370,7 +370,7 @@ class DZWStyleSheet
             style.Compute(node, units, this);
             if (before || after || node.BeforeBox || node.AfterBox)
             {
-                if (node.Tag == "img" || node.Tag == "input" || node.Tag == "br" || node.Tag == "hr" || style.Display == "table" || style.Display == "table-row" || style.Display == "table-row-group")
+                if (node.IsMedia() || node.Tag == "input" || node.Tag == "br" || node.Tag == "hr" || style.Display == "table" || style.Display == "table-row" || style.Display == "table-row-group")
                 {
                     before = null;
                     after = null;

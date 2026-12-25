@@ -2,6 +2,8 @@
 
 `LoadURL` 可以加载受信任站点的 HTML、同源外部 CSS、图片和可选的 JSON 交互配置。页面仍由 DayZ 原生控件绘制。`<script>` 会导致解析失败。模型、游戏逻辑、RPC、权限和业务数据由本地 Mod 与专服负责。
 
+`LoadURL` 拒绝 `<item-preview>` 和 `<player-preview>`。`SetInnerHTML`、`AppendHTML` 以及 `Repeat` 展开的片段沿用远程页面限制。远程页需要商品图时可用 `img`。需要实时模型时，在宿主中使用独立的本地视图，由 `LoadFile` 或 `LoadHTML` 创建预览，交给客户端脚本更新。
+
 ## 在本机打开示例
 
 1. 要看到电台入口，请加载本版 `@DZWebView` 中的 `DZWebView.pbo` 和 `DZWebViewDemo.pbo`。同一客户端只加载一份核心。

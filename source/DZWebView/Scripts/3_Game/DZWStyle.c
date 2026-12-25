@@ -180,6 +180,8 @@ class DZWStyle extends DZWTransform
             case "small":
             case "label":
             case "img":
+            case "item-preview":
+            case "player-preview":
             case "br":
                 Display = "inline";
                 if (node.Tag == "img")

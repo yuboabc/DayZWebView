@@ -7,13 +7,15 @@
 - [开发文档索引](docs/README.md) 按开发任务选择章节。
 - [接入与提示词](docs/START.md) 宿主 Widget、初始化、动作和清理。
 - [目录与命名规范](docs/PROJECT_STRUCTURE.md) 新建独立页面、公共样式和控制器时遵循此结构。
-- [API 清单](docs/api.json) 通过 methods[].name 精确查询签名、参数、默认值和示例。事件查 event，异步页面查 urlCallback，构造和析构查 lifecycle，跳过 internalHooks。
+- [API 清单](docs/api.json) 通过 methods[].name 精确查询签名、参数、默认值和示例。clientOnly 为 true 时只在客户端调用。事件查 event，异步页面查 urlCallback，构造和析构查 lifecycle，跳过 internalHooks。
 - [Enforce Script API](docs/API.md) 方法的行为、失败条件和返回值。
 - [核心源码](source/DZWebView/Scripts/3_Game/DZWebView.c) 判断所用版本实际有哪些接口。
 
 ## 按需读取
 
 - [HTML 与数据](docs/HTML.md) 支持的标签、模板、ID、数据绑定、图片。
+- [物品与角色预览](docs/HTML.md#物品与角色预览) 本地页用 `<item-preview>` 显示指定类名，用 `<player-preview>` 跟随自己或绑定已有角色。LoadURL 禁用这两个标签。
+- [原生预览接口](docs/API.md#原生预览接口) SetItemPreview、SetPlayerPreview、RefreshPlayerPreview、GetPlayerPreviewWidget。客户端拖动由核心处理，业务代码无需调用 DragPlayerPreview。
 - [事件与表单](docs/EVENTS.md) 绑定 ScriptCaller、焦点、切页和生命周期。
 - [CSS](docs/CSS.md) 选择器、布局、排版、滚动和属性限制。
 - [动画](docs/ANIMATION.md) 过渡、缩放、循环、关键帧和缓动。

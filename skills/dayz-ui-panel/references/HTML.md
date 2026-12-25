@@ -22,6 +22,8 @@
 | `span code small strong b em i mark u ins s del` | 行内文本。small 默认 0.84em。strong/b 加粗，em/i 斜体，mark 黄底黑字，u/ins 下划线，s/del 删除线。code 不会加载等宽字体 |
 | `pre blockquote br hr` | pre 保留换行和空格，默认不自动折行。blockquote 左右各留 2em。br 换行，hr 默认高 1px。br 和 hr 无需闭合 |
 | `img` | 行内图片，无需闭合。需有效 src 或 data-dayz-src。默认白色乘色，可声明 width、height。alt 可留给浏览器预览，游戏没有自动替代文本渲染 |
+| `item-preview` | 本地页面的原生 `ItemPreviewWidget`。行内元素，固有尺寸 48 × 48 px。用 `data-item` 指定物品类名 |
+| `player-preview` | 本地页面的原生 `PlayerPreviewWidget`。行内元素，固有尺寸 180 × 320 px。默认跟随本机角色，可选拖动旋转和滚轮缩放 |
 | `a` | `href="#job0"` 滚到本页目标，`href="#"` 回根页面顶部。其他地址不会自动打开浏览器或请求页面。跨页用命名动作 |
 | `ul ol li` | 列表符号、序号。ol 的 start 指定起始整数，li 的 value 改变本项和后续序号。默认 ul 左留 1.5em，ol 左留 2em |
 | `table caption thead tbody tfoot tr th td` | 表格及行组。th 默认居中、粗体。单元格支持 colspan，默认垂直居中。无 rowspan。显式写出希望选择器匹配的行组 |
@@ -42,6 +44,7 @@
 | 动作 | `data-action data-value onclick oninput onchange onfocus onblur onsubmit ontoggle` | 名字固定。用 `RegisterAction` 更换处理器。`SetAttribute(id, "data-value", value)` 改变 e.Argument |
 | 控件 | `type name value checked readonly placeholder maxlength tabindex for open` | 通过 `SetValue`、`SetChecked`、`SetOpen` 更新当前状态。其他结构属性需要重建对应片段 |
 | 资源和导航 | `src data-dayz-src href rel as` | 可换 img 的 src 或 data-dayz-src。链接目标需要替换对应节点或改用命名动作 |
+| 物品与角色预览 | `data-item data-player data-yaw data-zoom data-interactive` | 用 `SetItemPreview` 换物品，`SetPlayerPreview` 绑定已有玩家，单个属性用 `SetAttribute` |
 | 列表和表格 | `start value colspan` | 仅按对应标签的规则解释，改变结构时重建片段 |
 
 布尔属性由**是否存在**判断，`disabled="false"` 仍会禁用，`checked="0"` 仍会选中。初始关闭请省略该属性。`GetAttribute` 读不到当前输入值、当前勾选状态与计算后的 CSS。用 `GetValue`、`IsChecked`、`IsOpen` 读取交互状态。检查空值属性是否存在时，可以按 `QueryIDs("#send[disabled]")` 获得快照。
@@ -83,8 +86,54 @@ void OnChoose(DZWebEvent e)
 1. `Repeat` 仅替换模板源码中的 `$index`。第一次迭代产出 `job0`、`data-value="0"` 和 `{{job.0.state}}`。模板内每个需要重复的 ID 都要加索引。重复显示到两个容器时，两个容器中的 ID 仍须互异。
 2. `{{job.0.state}}` 使用完整字符串作为键。去掉键两端空白，不求值，不访问对象成员，不支持条件、循环和过滤器。空键及缺少 `}}` 会报错。没有绑定值时显示空串。
 3. 绑定只作用于文本。`src="{{icon}}"` 或 `class="{{state}}"` 不会插值。更新图片用 `SetAttribute`，切换状态用 `SetClass`。普通无绑定叶子用 `SetText`。不要把玩家昵称等文本拼进 HTML。
-4. `SetInnerHTML`、`AppendHTML` 需要已存在的容器，排除 input、img、br、hr。片段不能声明 head、style、link、template 或 script。先解析、检查 ID，再改旧树。替换会丢弃原子树的焦点和输入状态。需要保留时先存入控制器。
+4. `SetInnerHTML`、`AppendHTML` 需要已存在的容器，排除 input、img、item-preview、player-preview、br、hr。片段不能声明 head、style、link、template 或 script。先解析、检查 ID，再改旧树。替换会丢弃原子树的焦点和输入状态。需要保留时先存入控制器。
 5. 同一个实例换页仍保留键值。可用 `SetData(key, "")` 清空显示内容。跨玩家或会话需要隔离数据时销毁旧实例。
+
+## 物品与角色预览
+
+两个标签随核心 `DZWebView.pbo` 提供。使用 `LoadFile` 或 `LoadHTML` 加载可信的本地页面，标签内留空并写出结束标签。列表可以在模板中声明预览，等 `Repeat` 成功后按展开的 ID 绑定数据。`LoadURL` 页面、远程页面中的动态片段及展开后的模板均禁止创建这些节点。
+
+```html
+<item-preview id="supply" data-item="FirstAidKit" data-yaw="30"
+              style="width:128px;height:128px"></item-preview>
+<player-preview id="survivor" data-player="self" data-zoom="1"
+                data-interactive="true" style="width:270px;height:480px"></player-preview>
+```
+
+| 属性 | 适用标签 | 行为 |
+| --- | --- | --- |
+| `data-item` | 物品 | 使用 `CfgVehicles`、`CfgWeapons` 或 `CfgMagazines` 中可创建的物品类名。空串清空。这里只按类名生成展示模型，实际物品的耐久、配件和数量需另行展示 |
+| `data-yaw` | 两者 | 水平角度，单位为度，默认为 0。只改角度时用 `SetAttribute`，可以保留当前绑定 |
+| `data-player` | 角色 | 省略或写 `self` 时等待并跟随本机角色，重生后重新绑定。`none` 保留空位。`bound` 由 `SetPlayerPreview` 设置，手写该值不能选中玩家 |
+| `data-zoom` | 角色 | 默认 1，显示时限制为 0.62 至 3 倍。只缩放内容区内的模型，不改变元素的布局尺寸 |
+| `data-interactive` | 角色 | 默认关闭。值为 `"true"` 且节点可交互时，按住鼠标左键横向拖动旋转，滚轮缩放。用 `GetAttribute` 读取更新后的 `data-yaw` 和 `data-zoom` |
+
+**切换物品**　页面数据绑定只更新文字。清单选中项改变时，把可信的物品类名传给预览控件。重复设置同一类名只调整朝向，空串清除模型。
+
+```cpp
+// 选中绷带时传 "BandageDressing"，取消选择时传 ""
+void SelectSupply(string kind)
+{
+    m_WebView.SetItemPreview("supply", kind, 45);
+}
+```
+
+**显示指定角色**　只需要自己时保留 `self`。要固定显示客户端已有的某个角色时，由控制器传入 `DayZPlayer`。即使传入的是当前玩家，绑定也只跟随该对象。对象消失后预览留空。
+
+```cpp
+// 放在持有 m_WebView 的客户端控制器中
+void ShowSurvivor(DayZPlayer target)
+{
+    m_WebView.SetPlayerPreview("survivor", target, 30, 1.2);
+}
+
+void FollowLocalSurvivor()
+{
+    m_WebView.SetAttribute("survivor", "data-player", "self");
+}
+```
+
+传 `SetPlayerPreview("survivor", null)` 可清空。可见预览约每 0.2 秒同步手持物和直接装备，必要时用 `RefreshPlayerPreview("survivor")` 立即刷新。访问原生控件用 `GetPlayerPreviewWidget("survivor")`，先检查返回值。隐藏、换页或列表回收后重新获取。请让视图管理控件和展示模型，关闭预览不会删除玩家。
 
 ## 本地图像与路径
 

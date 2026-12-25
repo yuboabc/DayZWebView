@@ -1,6 +1,6 @@
 # DZWebView 脚本 API
 
-适用范围为核心包 `DZWebView` 的 `3_Game` 模块。入口在 `source/DZWebView/Scripts/3_Game/DZWebView.c`。本章覆盖 47 个业务方法、构造和析构。末尾另列 12 个由引擎或组件自身调度的入口。
+适用范围为核心包 `DZWebView` 的 `3_Game` 模块。入口在 `source/DZWebView/Scripts/3_Game/DZWebView.c`。本章覆盖 51 个业务方法、构造和析构。末尾另列 13 个由引擎或组件自身调度的入口。接口清单中的 `clientOnly: true` 表示该声明位于 `#ifndef SERVER` 内。
 
 以下每个代码块是独立用法，`view` 代表宿主保存的实例。按 ID 查找时写 `"send"`，只有 `QueryIDs` 使用 `"#send"` 这样的选择器。方法名、ID、模板名、动作名和绑定键区分大小写。数组结果先赋给局部变量再遍历。带默认值的尾部参数可以省略。
 
@@ -36,7 +36,7 @@ Widget viewport = view.GetRoot();
 
 ### `void Show(bool visible = true)`
 
-隐藏时释放输入焦点、拖动、悬停与按下状态，可能触发 change、blur。Show() 重新显示并刷新。同一页、数据和动作继续保留。
+隐藏时释放输入焦点、拖动、悬停与按下状态，可能触发 change、blur。隐藏整页会释放角色预览控件，保留绑定。Show() 重新显示并刷新。同一页、数据和动作继续保留。
 
 ```cpp
 view.Show(false);
@@ -176,7 +176,7 @@ string label = view.GetText("title");
 
 ### `bool SetText(string id, string text)`
 
-直接替换普通文字叶子的文本。找不到目标、有绑定、有子节点、input 或 img 均返回 false。已绑定文本请改用 SetData。
+直接替换普通文字叶子的文本。找不到目标、有绑定、有子节点或目标为 input、img、item-preview、player-preview 时返回 false。已绑定文本请改用 SetData。
 
 ```cpp
 view.SetText("title", "补给登记");
@@ -212,6 +212,42 @@ bool ok = view.Repeat("jobs", "job-row", 3);
 
 ```cpp
 bool removed = view.RemoveElement("job2");
+```
+
+## 原生预览接口
+
+在客户端用 `LoadFile` 或 `LoadHTML` 加载页面，等目标节点存在后再设置预览。通过 `Repeat` 生成的节点要等模板展开后再绑定。`LoadURL` 页面及其动态片段不能创建预览。两个设置方法返回的是节点更新结果，模型要到绘制时才会出现。
+
+### `bool SetItemPreview(string id, string kind, float yaw = 0)`
+
+设置本地 `<item-preview>` 的 DayZ 物品类名和水平角度（度）。传空类名清空。ID 缺失、标签不符或来源为远程时返回 false。返回 true 也可能因类名无效而留空。
+
+```cpp
+view.SetItemPreview("supply", "FirstAidKit", 45);
+```
+
+### `bool SetPlayerPreview(string id, DayZPlayer player, float yaw = 0, float zoom = 1)`
+
+将本地 `<player-preview>` 绑定到已有的 DayZPlayer，设置水平角度（度）和缩放倍率。显示倍率限制在 0.62 至 3。传 null 清空，恢复跟随本机角色用 SetAttribute(id, "data-player", "self")。ID 缺失、标签不符或来源为远程时返回 false。
+
+```cpp
+view.SetPlayerPreview("survivor", g_Game.GetPlayer(), 30, 1.2);
+```
+
+### `bool RefreshPlayerPreview(string id)`
+
+仅客户端。先处理待绘制的更改，再同步角色、手持物和装备并刷新外观。目标没有可用的角色预览控件时返回 false。普通换装会自动同步，无需逐帧调用。
+
+```cpp
+bool ready = view.RefreshPlayerPreview("survivor");
+```
+
+### `PlayerPreviewWidget GetPlayerPreviewWidget(string id)`
+
+仅客户端。处理待绘制的更改后返回原生 PlayerPreviewWidget。节点、控件或角色尚未就绪时可返回 null。控件由视图管理，隐藏再显示、换页或列表重建后需重新获取。GetWidgetById 返回的是外层 Frame。
+
+```cpp
+PlayerPreviewWidget preview = view.GetPlayerPreviewWidget("survivor");
 ```
 
 ## 状态与样式
@@ -416,10 +452,11 @@ bool shown = view.ScrollIntoView("job2", "center");
 
 ## 引擎回调和组件内部入口
 
-以下签名也能在类上看到。前两项处理 REST 完成与滚动条拖动，其余由 DayZ 原生事件系统触发。业务层通过 `LoadURL`、滚动 API、动作注册和控件状态方法驱动视图，无需直接传入底层对象或伪造引擎事件。
+以下签名也能在类上看到。前三项处理 REST 完成、角色旋转和滚动条拖动，其余由 DayZ 原生事件系统触发。`DragPlayerPreview` 仅在客户端编译。业务层通过 `LoadURL`、预览属性、滚动 API、动作注册和控件状态方法驱动视图。
 
 ```cpp
 void FinishRequest(DZWPageRequest request, string error)
+void DragPlayerPreview(int mouseX, int mouseY, bool dragging)
 void DragScrollbar(int mouseX, int mouseY, bool dragging)
 override bool OnMouseEnter(Widget w, int x, int y)
 override bool OnMouseLeave(Widget w, Widget enterW, int x, int y)

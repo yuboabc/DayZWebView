@@ -314,6 +314,8 @@ class DZWNode : Managed
     string ImagePath;
     int ImageWidth;
     int ImageHeight;
+    // Script bindings outlive virtualized rows without owning the player.
+    DayZPlayer PreviewPlayer;
     string Click;
     string Argument;
     bool Disabled;
@@ -370,6 +372,11 @@ class DZWNode : Managed
             return Click != "" || LabelField || Attr.Contains("for");
 
         return Tag == "button" || Tag == "summary" || Click != "" || Toggle || (Tag == "a" && Attr.Get("href").IndexOf("#") == 0);
+    }
+
+    bool IsMedia()
+    {
+        return Tag == "img" || Tag == "item-preview" || Tag == "player-preview";
     }
 
     bool SetImagePath(string folder, string source, DZWRemoteResources remote)
@@ -570,6 +577,7 @@ class DZWDocument
     ref array<DZWNode> Controls = new array<DZWNode>;
     ref array<DZWNode> TabOrder = new array<DZWNode>;
     ref array<DZWNode> Animated = new array<DZWNode>;
+    ref array<DZWNode> PlayerPreviews = new array<DZWNode>;
 
     // The host may update bindings while the document is in flight. ui.*
     // belongs to the active remote page only.
@@ -601,6 +609,8 @@ class DZWDocument
 
         if (node.Tag == "details")
             Details.Insert(node);
+        if (node.Tag == "player-preview")
+            PlayerPreviews.Insert(node);
 
         if (node.Tag == "form")
             node.Form = node;
@@ -653,6 +663,7 @@ class DZWDocument
             Details.Clear();
             Controls.Clear();
             TabOrder.Clear();
+            PlayerPreviews.Clear();
             HasInputs = false;
         }
 
@@ -663,6 +674,28 @@ class DZWDocument
 
     bool Prepare(DZWNode node, map<string, string> data, string folder)
     {
+        // Fragments and repeated templates inherit the source document's origin.
+        if (node.Tag == "item-preview" || node.Tag == "player-preview")
+        {
+            if (Remote)
+            {
+                Error = node.Tag + " is only available in local documents";
+                return false;
+            }
+
+            // A preview has no texture to probe for its intrinsic size.
+            if (node.Tag == "player-preview")
+            {
+                node.ImageWidth = 180;
+                node.ImageHeight = 320;
+            }
+            else
+            {
+                node.ImageWidth = 48;
+                node.ImageHeight = 48;
+            }
+        }
+
         node.Id = node.Attr.Get("id");
         if (node.Id != "" && (IDs.Contains(node.Id) || Templates.Contains(node.Id)))
         {

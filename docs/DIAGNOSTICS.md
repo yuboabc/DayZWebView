@@ -1,6 +1,6 @@
 # 诊断客户端与源码导航
 
-以下是核心库与电台演示在开发阶段的记录。每日签到的专服流程、FieldPanel、技能安装和本仓库的打包脚本不在实测范围内。
+以下是核心库与电台演示在开发阶段的记录。该轮实机记录早于物品和角色预览的合并，未覆盖两种预览、每日签到的专服流程、FieldPanel 或技能安装。
 
 [远程路书实机录屏](media/remote-1080p.mp4) · [四个加载阶段](media/remote-stages.png)
 
@@ -59,6 +59,8 @@
 ```
 
 ## 代码导航
+
+- [物品预览](../source/DZWebView/Scripts/3_Game/DZWItemPreview.c) · [物品布局](../source/DZWebView/gui/item.layout) · [角色预览](../source/DZWebView/Scripts/3_Game/DZWPlayerPreview.c) · [角色布局](../source/DZWebView/gui/player.layout)
 
 - [变换](../source/DZWebView/Scripts/3_Game/DZWTransform.c) · [时序](../source/DZWebView/Scripts/3_Game/DZWTiming.c) · [贝塞尔与弹性](../source/DZWebView/Scripts/3_Game/DZWCurve.c) · [关键帧解析](../source/DZWebView/Scripts/3_Game/DZWKeyframes.c) · [动画播放](../source/DZWebView/Scripts/3_Game/DZWAnimation.c) · [属性插值](../source/DZWebView/Scripts/3_Game/DZWAppearance.c)
 

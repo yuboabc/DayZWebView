@@ -26,6 +26,11 @@ class DZWebView extends ScriptedWidgetEventHandler
     protected DZWNode m_Drag;
     protected int m_StartMouseY;
     protected float m_StartScroll;
+#ifndef SERVER
+    protected float m_PlayerUpdate;
+    protected int m_StartMouseX;
+    protected float m_StartYaw;
+#endif
     protected string m_Error;
     protected bool m_Queued;
     protected bool m_NewPage;
@@ -96,7 +101,27 @@ class DZWebView extends ScriptedWidgetEventHandler
         m_Viewport.Show(visible);
         if (visible)
             Refresh();
+#ifndef SERVER
+        if (m_Page)
+            SyncPlayerPreviews(visible);
+#endif
     }
+
+#ifndef SERVER
+    protected void SyncPlayerPreviews(bool visible)
+    {
+        m_PlayerUpdate = 0.2;
+        foreach (DZWNode node : m_Page.PlayerPreviews)
+        {
+            if (!node.Visual)
+                continue;
+            if (visible)
+                node.Visual.PlayerView.Sync(node);
+            else
+                node.Visual.PlayerView.Clear();
+        }
+    }
+#endif
 
     bool LoadFile(string path)
     {
@@ -307,6 +332,16 @@ class DZWebView extends ScriptedWidgetEventHandler
         if (m_Page.HasInputs)
             CheckFocus();
 
+#ifndef SERVER
+        // Use the existing GUI tick and keep inventory work off the layout path.
+        if (m_Page.PlayerPreviews.Count())
+        {
+            m_PlayerUpdate -= timeslice;
+            if (m_PlayerUpdate <= 0)
+                SyncPlayerPreviews(true);
+        }
+#endif
+
         if (m_Page.Animated.Count() > 0)
         {
             m_Painting = true;
@@ -391,6 +426,75 @@ class DZWebView extends ScriptedWidgetEventHandler
         return node.Attr.Get(name);
     }
 
+    // Local <item-preview> elements accept a class name or "" to clear.
+    bool SetItemPreview(string id, string kind, float yaw = 0)
+    {
+        DZWNode node = Find(id);
+        if (!node || node.Tag != "item-preview" || m_Page.Remote)
+            return false;
+
+        string angle = yaw.ToString();
+        if (node.Attr.Get("data-item") == kind && node.Attr.Get("data-yaw") == angle)
+            return true;
+
+        node.Attr.Set("data-item", kind);
+        node.Attr.Set("data-yaw", angle);
+        node.Changed(true);
+        Invalidate();
+        return true;
+    }
+
+    // A bare <player-preview> follows the local survivor. An explicit binding
+    // is a weak reference, so a despawned target never falls back to self.
+    bool SetPlayerPreview(string id, DayZPlayer player, float yaw = 0, float zoom = 1)
+    {
+        DZWNode node = Find(id);
+        if (!node || node.Tag != "player-preview" || m_Page.Remote)
+            return false;
+
+        string source = "none";
+        if (player)
+            source = "bound";
+
+        string angle = yaw.ToString();
+        string scale = zoom.ToString();
+        if (node.PreviewPlayer == player && node.Attr.Get("data-player") == source && node.Attr.Get("data-yaw") == angle && node.Attr.Get("data-zoom") == scale)
+            return true;
+
+        node.PreviewPlayer = player;
+        node.Attr.Set("data-player", source);
+        node.Attr.Set("data-yaw", angle);
+        node.Attr.Set("data-zoom", scale);
+        node.Changed(true);
+        Invalidate();
+        return true;
+    }
+
+#ifndef SERVER
+    bool RefreshPlayerPreview(string id)
+    {
+        if (m_Queued)
+            Refresh();
+        DZWNode node = Find(id);
+        if (!node || !node.Visual || !node.Visual.PlayerView)
+            return false;
+
+        node.Visual.PlayerView.Sync(node, true);
+        return node.Visual.PlayerView.Preview != null;
+    }
+
+    PlayerPreviewWidget GetPlayerPreviewWidget(string id)
+    {
+        if (m_Queued)
+            Refresh();
+        DZWNode node = Find(id);
+        if (!node || !node.Visual || !node.Visual.PlayerView)
+            return null;
+
+        return node.Visual.PlayerView.Preview;
+    }
+#endif
+
     // Keep action names, control types and document IDs fixed. Data and
     // accessibility attributes can drive selectors and action arguments.
     bool SetAttribute(string id, string name, string value)
@@ -417,6 +521,8 @@ class DZWebView extends ScriptedWidgetEventHandler
         }
         else if (name == "data-value")
             node.Argument = value;
+        else if (name == "data-player" && node.Tag == "player-preview" && value != "bound")
+            node.PreviewPlayer = null;
         else if (name == "data-action" || (name.IndexOf("data-") != 0 && name.IndexOf("aria-") != 0 && name != "title"))
             return false;
 
@@ -473,7 +579,7 @@ class DZWebView extends ScriptedWidgetEventHandler
     protected bool InsertFragment(string id, string html, bool append)
     {
         DZWNode parent = Find(id);
-        if (!parent || parent.Tag == "input" || parent.Tag == "img" || parent.Tag == "br" || parent.Tag == "hr")
+        if (!parent || parent.Tag == "input" || parent.IsMedia() || parent.Tag == "br" || parent.Tag == "hr")
         {
             m_Error = "Expected a container: " + id;
             return false;
@@ -603,7 +709,7 @@ class DZWebView extends ScriptedWidgetEventHandler
     bool SetText(string id, string text)
     {
         DZWNode node = Find(id);
-        if (!node || node.Binding || node.Children.Count() > 0 || node.Tag == "input" || node.Tag == "img")
+        if (!node || node.Binding || node.Children.Count() > 0 || node.Tag == "input" || node.IsMedia())
             return false;
 
         if (node.Text == text)
@@ -998,6 +1104,29 @@ class DZWebView extends ScriptedWidgetEventHandler
         m_Drag = null;
     }
 
+#ifndef SERVER
+    // Rotate the native model directly while dragging. Resolve CSS selectors
+    // for the resulting data-yaw once, when the mouse button is released.
+    void DragPlayerPreview(int mouseX, int mouseY, bool dragging)
+    {
+        if (!DZWPlayerPreview.Interactive(m_Drag))
+        {
+            StopDrag();
+            return;
+        }
+
+        float yaw = m_StartYaw + mouseX - m_StartMouseX;
+        m_Drag.Attr.Set("data-yaw", yaw.ToString());
+        m_Drag.Visual.PlayerView.Preview.SetModelOrientation(Vector(0, yaw, 0));
+        if (!dragging)
+        {
+            m_Drag.Changed(true);
+            m_Drag = null;
+            Invalidate();
+        }
+    }
+#endif
+
     // DragQueue supplies screen coordinates, including outside the thumb.
     void DragScrollbar(int mouseX, int mouseY, bool dragging)
     {
@@ -1273,6 +1402,17 @@ class DZWebView extends ScriptedWidgetEventHandler
                 return true;
             }
 
+#ifndef SERVER
+            if (DZWPlayerPreview.Interactive(node))
+            {
+                m_Drag = node;
+                m_StartYaw = node.Attr.Get("data-yaw").ToFloat();
+                GetMousePos(m_StartMouseX, m_StartMouseY);
+                g_Game.GetDragQueue().Call(this, "DragPlayerPreview");
+                return true;
+            }
+#endif
+
             Press(node);
         }
 
@@ -1288,6 +1428,13 @@ class DZWebView extends ScriptedWidgetEventHandler
                 int mouseX, mouseY;
                 GetMousePos(mouseX, mouseY);
                 g_Game.GetDragQueue().RemoveCalls(this);
+#ifndef SERVER
+                if (m_Drag.Tag == "player-preview")
+                {
+                    DragPlayerPreview(mouseX, mouseY, false);
+                    return true;
+                }
+#endif
                 DragScrollbar(mouseX, mouseY, false);
                 return true;
             }
@@ -1441,6 +1588,20 @@ class DZWebView extends ScriptedWidgetEventHandler
     override bool OnMouseWheel(Widget w, int x, int y, int wheel)
     {
         DZWNode node = Target(w);
+#ifndef SERVER
+        if (DZWPlayerPreview.Interactive(node))
+        {
+            float zoom = DZWPlayerPreview.Zoom(node);
+            float next = Math.Clamp(zoom + wheel * 0.1, DZWPlayerPreview.MIN_ZOOM, DZWPlayerPreview.MAX_ZOOM);
+            if (next != zoom)
+            {
+                node.Attr.Set("data-zoom", next.ToString());
+                node.Changed(true);
+                Invalidate();
+                return true;
+            }
+        }
+#endif
         while (node)
         {
             DZWBox box = node.Box;

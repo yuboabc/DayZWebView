@@ -131,10 +131,10 @@ class DZWLayout
             content = m_Text.Natural(node);
         else if (node.Tag == "input")
             content = node.Style.Font * 10;
-        else if (node.Tag == "img")
+        else if (node.IsMedia())
         {
             float ratio = node.Style.Ratio;
-            if (Preview)
+            if (Preview && node.Tag == "img")
             {
                 content = 48;
                 if (ratio <= 0)
@@ -353,12 +353,12 @@ class DZWLayout
             return m_Text.Wrap(node, width);
         if (node.Tag == "input")
             return node.Style.Line;
-        if (node.Tag == "img")
+        if (node.IsMedia())
         {
             if (height >= 0)
                 return height;
 
-            if (Preview)
+            if (Preview && node.Tag == "img")
                 return width;
             IntrinsicImage(node);
             return width * node.ImageHeight / node.ImageWidth;
