@@ -16,6 +16,8 @@
 - [HTML 与数据](docs/HTML.md) 支持的标签、模板、ID、数据绑定、图片。
 - [物品与角色预览](docs/HTML.md#物品与角色预览) 本地页用 `<item-preview>` 显示指定类名，用 `<player-preview>` 跟随自己或绑定已有角色。LoadURL 禁用这两个标签。
 - [原生预览接口](docs/API.md#原生预览接口) SetItemPreview、SetPlayerPreview、RefreshPlayerPreview、GetPlayerPreviewWidget。客户端拖动由核心处理，业务代码无需调用 DragPlayerPreview。
+- [原生地图](docs/HTML.md#原生地图) 本地与远程页可用 `<dayz-map>`。查[地图接口](docs/API.md#原生地图接口)了解 SetMapView、AddMapMarker、ClearMapMarkers 和仅客户端的 GetMapWidget。选点先检查 e.HasMapPosition，再读 e.MapPosition。
+- [画布与点击坐标](docs/HTML.md#画布与点击坐标) 用 `<canvas>` 和 GetCanvas 取得 DZWebCanvas。[绘图签名](docs/API.md#画布接口) 见 api.json 的 canvas.methods。全量重绘先 Clear，点击检验 e.HasCanvasPosition 后读取 e.CanvasPosition。远程图片需要预先声明。
 - [事件与表单](docs/EVENTS.md) 绑定 ScriptCaller、焦点、切页和生命周期。
 - [CSS](docs/CSS.md) 选择器、布局、排版、滚动和属性限制。
 - [动画](docs/ANIMATION.md) 过渡、缩放、循环、关键帧和缓动。

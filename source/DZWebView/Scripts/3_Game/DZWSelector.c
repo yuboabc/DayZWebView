@@ -369,7 +369,7 @@ class DZWCompound
 
         if (Checked && !node.Checked)
             return false;
-        if (Enabled && (node.Disabled || (!node.IsButton() && node.Tag != "input")))
+        if (Enabled && (node.Disabled || (!node.IsButton() && node.Tag != "input" && !node.MapView)))
             return false;
 
         if ((Hover && !node.Hover) || (Active && !node.Active))

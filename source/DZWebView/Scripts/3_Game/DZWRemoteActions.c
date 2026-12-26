@@ -25,7 +25,7 @@ class DZWRemoteStep
         switch (op)
         {
             case "text":
-                return !node.Binding && node.Children.Count() == 0 && node.Tag != "input" && node.Tag != "img";
+                return !node.Binding && node.Children.Count() == 0 && node.Tag != "input" && !node.IsMedia();
             case "value":
                 return node.Tag == "input";
             case "image":

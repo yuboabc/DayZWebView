@@ -16,6 +16,8 @@ DZWebView 在游戏内自行解析 HTML 和 CSS，计算元素尺寸与位置，
 | --- | --- |
 | 设计中文面板 | 支持 UTF-8 文本、Flex、Grid、表格、媒体查询、滚动、渐变、圆角和阴影等[样式子集](docs/CSS.md) |
 | 预览物品和角色 | 在本地页面嵌入 [DayZ 原生预览](docs/HTML.md#物品与角色预览)，显示物品模型、玩家装备和手持物，支持拖动角色旋转和滚轮缩放 |
+| 显示世界地图 | 在本地或远程页面嵌入 [DayZ 原生地图](docs/HTML.md#原生地图)，支持平移、缩放、添加标记和点击选点 |
+| 绘制图表和路线 | 在 [画布](docs/HTML.md#画布与点击坐标) 上用 Enforce 绘制图形、曲线、中文文字和图片，支持点击选点 |
 | 更新动态列表与表单 | 用 `{{key}}` 绑定文本，`template` 和 `Repeat` 展开列表，`RegisterAction` 处理[按钮与表单事件](docs/EVENTS.md) |
 | 制作动效 | 支持过渡、关键帧、缩放、循环呼吸灯、贝塞尔与弹性曲线，详见[动画手册](docs/ANIMATION.md) |
 | 更新界面而不重打 PBO | `LoadURL` 异步获取受信任站点的 HTML、同源 CSS、图片和 JSON 动作配置。首次加载显示骨架屏，刷新时保留原页面 |
@@ -71,7 +73,7 @@ python -B .\tools\remote\serve.py
 | --- | --- |
 | 整个仓库 | 先读 [llms.txt](llms.txt) 和 [docs/README.md](docs/README.md)，新建面板再读[目录规范](docs/PROJECT_STRUCTURE.md)，按需加载相关章节 |
 | 只能上传附件 | 上传 [DZWebView-AI.md](DZWebView-AI.md)。包含接入、API、HTML、CSS、事件、动画、远程协议、签到接入和完整的 FieldPanel 源码 |
-| 能用工具查找接口 | 用 [docs/api.json](docs/api.json) 的 `methods[].name` 精确匹配 51 个业务方法，按[详细说明](docs/API.md)核对用途。`clientOnly: true` 表示仅在客户端编译。构造与析构见 `lifecycle`，不要调用 `internalHooks` |
+| 能用工具查找接口 | 用 [docs/api.json](docs/api.json) 的 `methods[].name` 查 56 个视图方法，用 `canvas.methods[].name` 查 15 个画布方法，按[详细说明](docs/API.md)核对用途。`clientOnly: true` 表示仅在客户端编译。构造与析构见 `lifecycle`，不要调用 `internalHooks` |
 
 **只给 AI 一个 GitHub 链接时**，在仓库中打开 [llms.txt](llms.txt)，点击 **Raw** 并复制完整地址。让 AI 以该地址所在目录为根，读取索引里的相对路径。开发已发布的旧版 Mod 时，先在 GitHub 切换到对应的标签或提交，再复制链接。无法访问仓库的 AI 可以直接使用单文件手册。
 
@@ -95,6 +97,8 @@ $api.methods | Where-Object name -eq 'LoadURL' | Format-List signature,parameter
 按 HTML、CSS、EVENTS 的范围实现，先报告不支持的属性或能力。
 使用 Enforce Script 处理交互，不写 JavaScript。远程页面额外遵循 REMOTE 章节。
 需要原生物品或角色模型时查 HTML 和 API 的预览章节，仅在本地页面使用预览标签。
+需要地图时查 HTML 的原生地图章节和 API 的原生地图接口，使用 <dayz-map> 和 Enforce 的标记与选点回调。
+需要绘图时通过 GetCanvas 取得 DZWebCanvas，绘图方法查 api.json 的 canvas.methods。
 请交付完整目录、HTML、CSS、布局、控制器、依赖和打开方式。
 列出 ID、动作名、绑定键与脚本回调的对应关系，注明还需要接入的业务接口。
 ```
@@ -196,6 +200,44 @@ m_WebView.SetAttribute("survivor", "data-yaw", "30");
 
 两种预览已合并到 `DZWebView.pbo`。从旧版升级时，移除独立的 `DZWebViewItemPreview.pbo` 和同名依赖，保留 `"DZWebView"` 及其他业务依赖。客户端和专服使用同一版核心。
 
+### 在面板中嵌入世界地图
+
+`<dayz-map>` 使用客户端当前世界的 `MapWidget`。本地和 `LoadURL` 页面都支持，省略中心时采用当前世界的默认中心。可以直接放进现有的 Flex 或 Grid 容器。
+
+```html
+<dayz-map id="routeMap" data-scale="0.33" data-action="pickRally"
+          style="width:100%;height:360px"></dayz-map>
+```
+
+```cpp
+// 在页面加载成功后设置视野并添加营地
+m_WebView.SetMapView("routeMap", Vector(7500, 0, 7600), 0.20);
+m_WebView.AddMapMarker("routeMap", Vector(7500, 0, 7600), "营地");
+```
+
+默认可拖动和滚轮缩放。注册 `pickRally` 后，鼠标选点时从 `e.MapPosition` 读取世界坐标。只需静态展示时加 `data-interactive="false"`。详见[点击选择集合点](docs/HTML.md#原生地图)和[地图接口](docs/API.md#原生地图接口)。
+
+### 在画布上绘制进度环
+
+`<canvas>` 自带固定的逻辑坐标系。HTML 设置绘图宽高，CSS 控制实际显示尺寸。下面用一条圆弧和一行文字绘制 75% 的进度环。
+
+```html
+<canvas id="charge" width="160" height="160" style="width:120px;height:120px"></canvas>
+```
+
+```cpp
+DZWebCanvas canvas = m_WebView.GetCanvas("charge");
+if (canvas)
+{
+    canvas.Clear();
+    canvas.DrawCircle(80, 80, 64, 10, 0xff263b45);
+    canvas.DrawArc(80, 80, 64, -90, 180, 10, 0xff53dfbf);
+    canvas.DrawText("75%", 56, 66, 24, 0xffffffff);
+}
+```
+
+`LoadURL` 页面在加载成功后绘制。画布会随尺寸和透明度变化自动重绘。详见[可点击的在线人数图](docs/HTML.md#画布与点击坐标)、[画布接口](docs/API.md#画布接口)和[绘制开销](docs/RENDERING.md#画布的绘制顺序与开销)。
+
 ## 每日签到示例
 
 [业务源码与服主配置](source/DailyCheckIn/README.md) · [远程页面](tools/remote/gui/pages/daily-check-in/) · [页面和回调对应表](docs/DAILY_CHECK_IN.md) · [服务端发奖](source/DailyCheckIn/Scripts/4_World/DCRCheckInService.c)
@@ -222,4 +264,4 @@ m_WebView.SetAttribute("survivor", "data-yaw", "30");
 
 ## 实测范围
 
-[诊断记录与源码导航](docs/DIAGNOSTICS.md) 记录了 DayZ 1.30、1920×1080 离线诊断环境中的核心渲染、本地演示与本机远程路书。合并后的物品和角色预览、FieldPanel、每日签到多人专服流程、公网 HTTPS 和签名联机仍需在目标环境验证。正式联机前请按服务器要求签名。
+[诊断记录与源码导航](docs/DIAGNOSTICS.md) 包含离线渲染记录，以及 DayZ 1.30 正式客户端连接本机专服的地图和画布验证。1920×1080 下检查了中文地图标记、视野变化、坐标回调、抗锯齿图表和远程页面重载。开发者还用鼠标连续拖动地图，未发现异常。实体滚轮缩放、合并后的物品和角色预览、FieldPanel、每日签到多人专服流程、公网 HTTPS 和签名联机仍需在目标环境验证。正式联机前请按服务器要求签名。

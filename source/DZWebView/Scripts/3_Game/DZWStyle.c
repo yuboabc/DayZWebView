@@ -182,6 +182,8 @@ class DZWStyle extends DZWTransform
             case "img":
             case "item-preview":
             case "player-preview":
+            case "dayz-map":
+            case "canvas":
             case "br":
                 Display = "inline";
                 if (node.Tag == "img")

@@ -13,6 +13,7 @@ class DZWVisual
     protected ButtonWidget m_Button;
     protected CanvasWidget m_Mark;
     protected ref DZWImage m_Image;
+    protected ref DZWCanvasSurface m_Canvas;
 #ifndef SERVER
     protected ref DZWItemPreview m_ItemPreview;
     ref DZWPlayerPreview PlayerView;
@@ -86,6 +87,8 @@ class DZWVisual
         }
         else if (node.Tag == "img")
             m_Image = new DZWImage(Frame, 1);
+        else if (node.CanvasView)
+            m_Canvas = new DZWCanvasSurface(NewFrame(Frame, 2, node));
 #ifndef SERVER
         else if (node.Tag == "item-preview")
             m_ItemPreview = new DZWItemPreview(Frame);
@@ -564,11 +567,15 @@ class DZWVisual
 
         if (m_Image)
             m_Image.Paint(node, false, m_Pose);
+        if (m_Canvas)
+            node.CanvasView.Paint(m_Canvas, node, m_Pose);
 #ifndef SERVER
         if (m_ItemPreview)
             m_ItemPreview.Paint(node, m_Pose);
         if (PlayerView)
             PlayerView.Paint(node, m_Pose);
+        if (node.MapView)
+            node.MapView.Paint(Frame, node, m_Pose);
 #endif
 
         if (node.Tag == "li" || node.Tag == "summary")
@@ -860,6 +867,10 @@ class DZWVisual
     // DOM, but only allocates widgets near the viewport or for focused rows.
     protected void ReleaseRow(DZWNode node, array<DZWNode> active)
     {
+#ifndef SERVER
+        if (node.MapView)
+            node.MapView.Release();
+#endif
         if (node.Visual.m_Transition || node.Visual.m_Animations)
             active.RemoveItem(node);
 
@@ -888,8 +899,10 @@ class DZWVisual
                 {
                     if (child.Visual)
                     {
-                        child.Visual.Frame.Unlink();
+                        // Read native map positions while the row is still attached.
+                        Widget row = child.Visual.Frame;
                         ReleaseRow(child, active);
+                        row.Unlink();
                     }
 
                     continue;

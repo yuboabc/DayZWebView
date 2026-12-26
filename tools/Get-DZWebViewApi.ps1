@@ -1,6 +1,7 @@
 # Export the current Enforce declarations, with the examples maintained in docs/API.md.
 $root = Split-Path -Parent $PSScriptRoot
 $source = 'source/DZWebView/Scripts/3_Game/DZWebView.c'
+$canvasSource = 'source/DZWebView/Scripts/3_Game/DZWebCanvas.c'
 $lines = [IO.File]::ReadAllLines((Join-Path $root $source))
 $reference = [IO.File]::ReadAllText("$root\docs\API.md").Replace("`r", '')
 $notes = @{}
@@ -23,7 +24,42 @@ $result = [ordered]@{
     urlCallback = 'void OnPageLoaded(bool success, string reason)'
     lifecycle = @()
     methods = @()
+    canvas = [ordered]@{
+        class = 'DZWebCanvas'
+        source = $canvasSource
+        accessor = 'GetCanvas'
+        methods = @()
+    }
     internalHooks = @()
+}
+
+function Get-DZWebViewMethodEntry([string]$line, [int]$lineNumber, [bool]$clientOnly) {
+    # Public methods use one declaration line. Skip static and protected helpers.
+    if ($line -notmatch '^    ((?:override )?([\w<>]+) (~?\w+)\((.*)\))$') { return }
+    $signature = $Matches[1]
+    $name = $Matches[3]
+    $parameters = $Matches[4]
+    $entry = [ordered]@{
+        name = $name
+        signature = $signature
+        returnType = $Matches[2]
+        parameters = @()
+        line = $lineNumber
+    }
+    foreach ($parameter in ($parameters -split ', ')) {
+        if (!$parameter) { continue }
+        $type, $declaration = $parameter -split ' ', 2
+        $parts = $declaration -split ' = ', 2
+        $inputParam = [ordered]@{ name = $parts[0]; type = $type }
+        if ($parts.Length -gt 1) { $inputParam.defaultExpression = $parts[1] }
+        $entry.parameters += $inputParam
+    }
+    if ($clientOnly) { $entry.clientOnly = $true }
+    if ($notes.ContainsKey($signature)) {
+        $entry.description = $notes[$signature].Groups[2].Value
+        $entry.example = $notes[$signature].Groups[3].Value
+    }
+    return $entry
 }
 
 $inEvent = $false
@@ -38,39 +74,21 @@ for ($i = 0; $i -lt $lines.Length; $i++) {
         $result.event.fields += [ordered]@{ name = $Matches[2]; type = $Matches[1] }
     }
 
-    # Public methods in DZWebView.c use one declaration line. Skip protected helpers.
-    if ($line -notmatch '^    ((?:override )?([\w<>]+) (~?\w+)\((.*)\))$') { continue }
-    $signature = $Matches[1]
-    $name = $Matches[3]
-    $parameters = $Matches[4]
-    $entry = [ordered]@{
-        name = $name
-        signature = $signature
-        returnType = $Matches[2]
-        parameters = @()
-        line = $i + 1
-    }
-    foreach ($parameter in ($parameters -split ', ')) {
-        if (!$parameter) { continue }
-        $type, $declaration = $parameter -split ' ', 2
-        $parts = $declaration -split ' = ', 2
-        $inputParam = [ordered]@{ name = $parts[0]; type = $type }
-        if ($parts.Length -gt 1) { $inputParam.defaultExpression = $parts[1] }
-        $entry.parameters += $inputParam
-    }
-    if ($clientOnly) { $entry.clientOnly = $true }
-    if ($signature.StartsWith('override ') -or $name -in 'FinishRequest', 'DragScrollbar', 'DragPlayerPreview') {
+    $entry = Get-DZWebViewMethodEntry $line ($i + 1) $clientOnly
+    if (!$entry) { continue }
+    if ($entry.signature.StartsWith('override ') -or $entry.name -in 'FinishRequest', 'DragScrollbar', 'DragPlayerPreview') {
         $result.internalHooks += $entry
-        continue
-    }
-    if ($notes.ContainsKey($signature)) {
-        $entry.description = $notes[$signature].Groups[2].Value
-        $entry.example = $notes[$signature].Groups[3].Value
-    }
-    if ($name -in 'DZWebView', '~DZWebView') {
+    } elseif ($entry.name -in 'DZWebView', '~DZWebView') {
         $result.lifecycle += $entry
     } else {
         $result.methods += $entry
+    }
+}
+$canvasLines = [IO.File]::ReadAllLines((Join-Path $root $canvasSource))
+for ($i = 0; $i -lt $canvasLines.Length; $i++) {
+    $entry = Get-DZWebViewMethodEntry $canvasLines[$i] ($i + 1) $false
+    if ($entry -and $entry.name -notin 'DZWebCanvas', 'Paint') {
+        $result.canvas.methods += $entry
     }
 }
 $result | ConvertTo-Json -Depth 8

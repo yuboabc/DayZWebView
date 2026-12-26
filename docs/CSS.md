@@ -24,7 +24,7 @@ input:checked + label { color: var(--accent); }
 
 - 相同优先级后写覆盖先写。先应用匹配规则，再应用行内样式，`!important` 可覆盖普通声明。自定义属性 `--name` 区分大小写并沿祖先查找，`var()` 支持嵌套回退，无法解析的值会跳过。使用 `SetStyleProperty("page", "--accent", "#f0cf8a")` 可更新一个子树的主题。
 - 默认继承多项文字样式、列表标记、visibility 和 pointer-events。部分字体声明支持显式 inherit。避免将 initial、unset、revert 或 inherit 当作所有属性通用的重置方式，需撤销行内覆盖时用 `SetStyleProperty(id, name, "")`。
-- 伪元素可以参与普通流、Flex、Grid 或绝对定位。生成文字不会解析成 HTML，不计入 GetText 和结构序号。img、item-preview、player-preview、input、br、hr 及 display 为 table、table-row、table-row-group 的节点不生成。需装饰时放到外层容器。
+- 伪元素可以参与普通流、Flex、Grid 或绝对定位。生成文字不会解析成 HTML，不计入 GetText 和结构序号。img、item-preview、player-preview、dayz-map、canvas、input、br、hr 及 display 为 table、table-row、table-row-group 的节点不生成。需装饰时放到外层容器。
 - 识别 `/* 注释 */`、`@media`、`@keyframes`、`@-webkit-keyframes`，跳过 `@charset`。不使用 `@import`、`@supports`、`@font-face`、`@layer`、通用 CSS 嵌套、`:has()`、`:focus-visible`、`::placeholder` 或 `::marker`。
 
 ```css
@@ -154,6 +154,10 @@ m_WebView.ScrollTo("jobs", 0);
 父级圆角不会对所有子控件做圆角裁剪。贴边图片需要相应圆角，本地图片的圆角显示可能增加条带控件。`set:` 图集保留原始 UV。文字、编辑框和命中区域仍受原生控件及像素取整影响。
 
 `item-preview` 和 `player-preview` 按扣除边框和内边距后的内容区定位，跟随元素缩放和透明度。模型按矩形裁剪，`border-radius` 负责背景与边框。建议用 `padding` 为圆角留出空间。`object-fit` 和 `object-position` 只控制图片。调整角色模型大小用 `data-zoom`，水平朝向用 `data-yaw`。
+
+`dayz-map` 同样使用矩形内容区，可直接作为 Flex 或 Grid 子项。用 `width` 和 `height` 控制地图在面板中占用的尺寸，用 `data-scale` 控制地图内显示的范围。地图上方的纯装饰层建议设置 `pointer-events:none`，以保留选点和拖动。
+
+`canvas` 的绘制区域扣除内边距和边框，按矩形裁剪。HTML 的正整数宽高确定逻辑坐标，CSS 宽高确定显示区域。两者宽高比不同时，图形坐标沿两轴独立缩放，线宽和文字按较小倍率缩放。CSS `opacity` 同时影响图形、图片和文字。圆角背景需要为绘图留白。
 
 ## 变换和动效入口
 

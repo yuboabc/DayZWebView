@@ -1,6 +1,16 @@
-# 诊断客户端与源码导航
+# 实机验证与源码导航
 
-以下是核心库与电台演示在开发阶段的记录。该轮实机记录早于物品和角色预览的合并，未覆盖两种预览、每日签到的专服流程、FieldPanel 或技能安装。
+## 地图和画布的本机联机验证
+
+DayZ 1.30.164484.93 正式客户端通过 DayZ_BE 启动，连接本机独立专服的 ChernarusPlus。两端使用同一份核心 PBO，测试脚本独立打包。客户端通过 `GetScreenSize()` 确认 1920×1080，专服记录了玩家连接。检查了本地页面、视野与尺寸变更、清空、隐藏恢复、HTTP 重载和保留标记的原生地图移动。六个阶段累计 84 次脚本断言通过，客户端和专服无脚本错误。
+
+- **地图** 显示中文营地和补给点，检查中心及偏离中心的选点、标记替换与清空、静态模式和拖动位移过滤。地图从 814×528 缩至 750×450 再还原，视野符合设定。通过原生控件移动和缩放地图后，两个中文标签无需刷新页面即可跟随图标。
+- **画布** 检查了 600×480 逻辑画布在两种 CSS 尺寸下的坐标转换、点击回调、图元顺序、透明度、清空和恢复。窗口截图中检查了 50%、63%、75% 的进度环、采样点、折线、三次贝塞尔曲线和中文文字。本地和 HTTP 页面绘制的同一进度环与曲线区域逐像素一致。远程图片通过预加载声明获取，未声明图片被拒绝。
+- **范围** 选点和拖动过滤通过脚本调用控件事件回调验证。开发者另在正式客户端用鼠标连续拖动地图，未发现异常。本次联机未覆盖实体滚轮缩放、公网网络和启用签名校验的专服。客户端 RPT 记录了 `RscMapControl` 缺少配置项的警告，所测显示与选点正常。
+
+## 离线诊断客户端
+
+以下是核心库与电台演示在开发阶段的离线记录。该轮离线测试未覆盖物品和角色预览、每日签到的专服流程、FieldPanel 或技能安装。
 
 [远程路书实机录屏](media/remote-1080p.mp4) · [四个加载阶段](media/remote-stages.png)
 
@@ -61,6 +71,8 @@
 ## 代码导航
 
 - [物品预览](../source/DZWebView/Scripts/3_Game/DZWItemPreview.c) · [物品布局](../source/DZWebView/gui/item.layout) · [角色预览](../source/DZWebView/Scripts/3_Game/DZWPlayerPreview.c) · [角色布局](../source/DZWebView/gui/player.layout)
+- [原生地图](../source/DZWebView/Scripts/3_Game/DZWMap.c) · [地图布局](../source/DZWebView/gui/map.layout)
+- [画布 API](../source/DZWebView/Scripts/3_Game/DZWebCanvas.c) · [绘图与图层](../source/DZWebView/Scripts/3_Game/DZWCanvasSurface.c) · [画布布局](../source/DZWebView/gui/canvas.layout)
 
 - [变换](../source/DZWebView/Scripts/3_Game/DZWTransform.c) · [时序](../source/DZWebView/Scripts/3_Game/DZWTiming.c) · [贝塞尔与弹性](../source/DZWebView/Scripts/3_Game/DZWCurve.c) · [关键帧解析](../source/DZWebView/Scripts/3_Game/DZWKeyframes.c) · [动画播放](../source/DZWebView/Scripts/3_Game/DZWAnimation.c) · [属性插值](../source/DZWebView/Scripts/3_Game/DZWAppearance.c)
 

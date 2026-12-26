@@ -188,15 +188,21 @@ class DZWPaint extends DZWAppearance
     int Corner[4];
     int Radius;
 
-    // Place native preview widgets inside the transformed CSS content box.
-    void PlacePreview(Widget target, DZWBox box)
+    // Native media share the same pixel-snapped CSS content bounds.
+    void PlaceContent(Widget target, DZWBox box, out int width, out int height)
     {
         int left = Math.Round(box.PL * SX);
         int top = Math.Round(box.PT * SY);
-        int width = box.PixelW - left - Math.Round(box.PR * SX);
-        int height = box.PixelH - top - Math.Round(box.PB * SY);
+        width = Math.Max(0, box.PixelW - left - Math.Round(box.PR * SX));
+        height = Math.Max(0, box.PixelH - top - Math.Round(box.PB * SY));
         target.SetPos(left, top, false);
-        target.SetSize(Math.Max(0, width), Math.Max(0, height), false);
+        target.SetSize(width, height, false);
+    }
+
+    void PlacePreview(Widget target, DZWBox box)
+    {
+        int width, height;
+        PlaceContent(target, box, width, height);
         target.SetAlpha(Alpha);
     }
 

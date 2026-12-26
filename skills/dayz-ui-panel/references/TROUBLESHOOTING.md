@@ -25,7 +25,9 @@ Print(string.Format("[FieldPanel] viewport %1 x %2", width, height));
 | `Malformed {{key}} binding` | 键为空或缺少结束花括号。显示空白但没报错时，检查 `SetData` 是否拼出了相同的完整键 |
 | `Expected a named action with at most one string argument` | 优先改用 data-action 和 data-value。onclick 仅接受动作名、空括号或单个字符串实参 |
 | `Page resources must be declared outside the fragment` | 把 style、template 等资源放回主页面。只替换容器的内容 |
-| `Expected a container`、`Invalid repeat count or template` | 先完成页面加载，再按裸 ID 查容器和模板。检查 count 非负，容器不能是 input、img、item-preview、player-preview、br、hr |
+| `Expected a container`、`Invalid repeat count or template` | 先完成页面加载，再按裸 ID 查容器和模板。检查 count 非负，容器不能是 input、img、item-preview、player-preview、dayz-map、canvas、br、hr |
+| `Canvas width and height must be positive integers` | HTML 属性用 `width="600" height="240"`。单位、百分比和 auto 写在 CSS 里，canvas 标签内留空 |
+| `Invalid dayz-map attribute` | `data-center` 用空格分隔的 X Z 或 X Y Z，`data-scale` 为大于 0 且不超过 1 的小数，`data-interactive` 用 true 或 false。标签内部留空 |
 | `item-preview is only available in local documents` 或 `player-preview is only available in local documents` | 将预览放在 `LoadFile` 或 `LoadHTML` 加载的本地页。`LoadURL` 的片段和模板展开也受同样限制，远程页可使用图片 |
 | `Stylesheet links require LoadFile` | 字符串页面使用内嵌样式。LoadFile 接受本地样式表，LoadURL 接受同源样式表 |
 | `CSS: Invalid selector`、`CSS: Unsupported rule` | 移除未实现的伪类、浏览器专用 at 规则、普通 CSS 嵌套。一个无效分组可以导致整份页面解析失败 |
@@ -46,6 +48,13 @@ Print(string.Format("[FieldPanel] viewport %1 x %2", width, height));
 | 现象 | 优先检查 |
 | --- | --- |
 | 能查到 ID，GetWidgetById 却为空 | QueryIDs 查询文档。先检查是否隐藏，展开外层 details，再用 ScrollIntoView。普通更新后需要立即测量时调用 Refresh，避免缓存旧页面 Widget |
+| 地图空白或 `GetMapWidget` 返回 null | 在已加载世界的游戏客户端中查看，核对核心 PBO 内 `gui/map.layout` 和地图内容区尺寸。等待远程加载成功，窗口化列表先滚入视口。`GetWidgetById` 取得的是外层 Frame |
+| 地图刚显示时投影偏移，或中文标记显示方框 | 确认客户端只加载一份最新核心。初始化视野用 `SetMapView`，等待原生控件按内容区大小更新投影后再读取屏幕坐标。中文标记使用 `AddMapMarker` 和 `ClearMapMarkers`，直接调用原生 `AddUserMark` 会使用游戏地图字体 |
+| `GetCanvas` 返回 null 或图表不见了 | 检查标签和裸 ID，先完成页面加载或模板展开。换页、替换节点后重新获取画布并绘制。颜色使用包含 Alpha 的 ARGB。远程图片需事先声明 |
+| 圆变成椭圆或画布点击坐标不准 | CSS 内容区与 HTML 宽高保持相同比例，或用 `width:100%;height:auto`。直接使用 `e.CanvasPosition` 的前两项。不要重复除以缩放值。精确选点时避免旋转画布或祖先 |
+| 圆弧或折线有锯齿 | 新版核心默认平滑几何图形。进度环可先用 `DrawCircle` 画底轨，再用一次 `DrawArc` 画进度。折线用 `DrawPolygon(points, width, color, false)` 一次提交。若图形来自 `DrawImage`，检查图片本身及缩放比例 |
+| 画布刷新越来越慢 | 重画整张图前调用 `Clear()`，只增量追加新点时定期清理历史。连续图形之间穿插文字、图片会增加原生层数 |
+| 地图不能选点，或中心和缩放读数没变 | 检查 `disabled`、`data-interactive`、遮挡层和 `pointer-events`。把动作绑在地图本身，用鼠标单击，检查 `e.HasMapPosition`。用原生 `GetMapPos()` 和 `GetScale()` 读取当前视野 |
 | 预览方法未定义或脚本重复定义 | 确认只加载一份含预览的 `DZWebView.pbo`，移除旧 `DZWebViewItemPreview.pbo` 及其依赖名。`RefreshPlayerPreview` 和 `GetPlayerPreviewWidget` 仅在客户端编译 |
 | `SetItemPreview` 返回 true 但没有模型 | 检查游戏中是否加载对应物品 Mod，参数应为可创建的类名。`data-item="{{kind}}"` 不会绑定属性。检查核心中的 `gui/item.layout` 和内容区尺寸 |
 | `GetPlayerPreviewWidget` 返回 null | 检查 `gui/player.layout`、角色是否已创建、节点与宿主是否可见。指定角色离开后可用 `SetAttribute(id, "data-player", "self")` 切回本机。列表项滚入后重新获取 |

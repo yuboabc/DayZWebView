@@ -31,6 +31,10 @@ void OnChoose(DZWebEvent e)
 | `Value` | string | 控件当前 value。勾选项未写 value 时为 `"on"`。按钮的文本和 data-value 另取 |
 | `Argument` | string | data-value 或 onclick 的单个字符串实参。常用于行号、资源键。需要整数时再调用 `e.Argument.ToInt()` |
 | `Checked` | bool | 勾选控件的当前状态，details 为是否展开。其他节点通常为 false |
+| `HasMapPosition` | bool | 仅鼠标在 `dayz-map` 上完成选点时为 true。脚本调用 `Click(id)` 不带选点坐标 |
+| `MapPosition` | vector | `HasMapPosition` 为 true 时读取。由原生 `ScreenToMap` 转换，水平坐标为 `[0]` 和 `[2]`，`Argument` 仍是原有动作参数 |
+| `HasCanvasPosition` | bool | 点击 `canvas` 的绘图内容区时为 true，程序调用 `Click(id)` 或键盘激活时为 false |
+| `CanvasPosition` | vector | 检查 `HasCanvasPosition` 后读取。`[0]` 为画布 X，`[1]` 为画布 Y，`[2]` 为 0。可以直接传给绘图方法，无需扣除页面偏移、内边距或缩放 |
 
 ## 哪个动作会先发生
 
@@ -42,6 +46,8 @@ void OnChoose(DZWebEvent e)
 | 文本输入 | 用户改变内容触发 input。编辑完成、Enter 或失焦会提交尚未提交的 change。失焦后发送 blur，之后新控件发送 focus。同一次已提交的修改不会重复发送 change |
 | `details` | 点击直接子节点 summary 改变 open，再向 details 发送 toggle。非空同名的其他 details 被关闭，不额外派发 toggle |
 | `player-preview` | `data-interactive="true"` 且角色已显示、节点未禁用时，左键横拖更新 `data-yaw`，滚轮每单位改变 `data-zoom` 0.1。缩放到限值后继续向外滚动，可交由滚动容器处理。旋转和缩放不发送 input 或 change |
+| `dayz-map` | 默认由原生地图处理平移和滚轮缩放。用 `data-action` 或 `onclick` 注册选点动作。在同一张地图上左键按下和松开，起止位移不超过 4 个屏幕像素时发送一次 click。设 `data-interactive="false"` 后不接收鼠标选点 |
+| `canvas` | 整张画布共用一个 `data-action` 或 `onclick`。边框和内边距不触发绘图选点。命中某条线或某个点的判定由控制器根据 `e.CanvasPosition` 处理。坐标换算支持平移和缩放，未处理 CSS 旋转 |
 | `form` | 普通提交按钮或单行输入按 Enter 触发 onsubmit。输入框 Enter 会先提交待处理的 change。type=reset 按钮恢复表单，不发送 reset 事件 |
 | 程序更新 | `SetValue`、`SetChecked`、`SetOpen`、`ResetForm` 不主动发送对应编辑或切换事件。`Focus`、`Blur` 和隐藏当前正在编辑的节点可能触发焦点相关事件。`Click` 用于主动激活 |
 

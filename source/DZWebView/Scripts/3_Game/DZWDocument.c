@@ -270,6 +270,15 @@ class DZWSource
         return path.Substring(0, slash + 1);
     }
 
+    static string ResolveImage(string folder, string source, DZWRemoteResources remote)
+    {
+        if (source == "" || (!remote && source.Contains("://")))
+            return "";
+        if (remote)
+            return remote.Image(folder, source);
+        return Resolve(folder, source);
+    }
+
     static string Resolve(string folder, string path)
     {
         path.Replace("\\", "/");
@@ -316,6 +325,8 @@ class DZWNode : Managed
     int ImageHeight;
     // Script bindings outlive virtualized rows without owning the player.
     DayZPlayer PreviewPlayer;
+    ref DZWMap MapView;
+    ref DZWebCanvas CanvasView;
     string Click;
     string Argument;
     bool Disabled;
@@ -368,6 +379,10 @@ class DZWNode : Managed
 
     bool IsButton()
     {
+        // A transparent button would intercept the map's own drag and wheel.
+        if (Tag == "dayz-map")
+            return false;
+
         if (Tag == "label")
             return Click != "" || LabelField || Attr.Contains("for");
 
@@ -376,19 +391,12 @@ class DZWNode : Managed
 
     bool IsMedia()
     {
-        return Tag == "img" || Tag == "item-preview" || Tag == "player-preview";
+        return Tag == "img" || Tag == "item-preview" || Tag == "player-preview" || Tag == "dayz-map" || Tag == "canvas";
     }
 
     bool SetImagePath(string folder, string source, DZWRemoteResources remote)
     {
-        if (source == "" || (!remote && source.Contains("://")))
-            return false;
-
-        string resolved;
-        if (remote)
-            resolved = remote.Image(folder, source);
-        else
-            resolved = DZWSource.Resolve(folder, source);
+        string resolved = DZWSource.ResolveImage(folder, source, remote);
         if (resolved == "")
             return false;
 
@@ -578,6 +586,7 @@ class DZWDocument
     ref array<DZWNode> TabOrder = new array<DZWNode>;
     ref array<DZWNode> Animated = new array<DZWNode>;
     ref array<DZWNode> PlayerPreviews = new array<DZWNode>;
+    ref array<DZWNode> Maps = new array<DZWNode>;
 
     // The host may update bindings while the document is in flight. ui.*
     // belongs to the active remote page only.
@@ -611,6 +620,8 @@ class DZWDocument
             Details.Insert(node);
         if (node.Tag == "player-preview")
             PlayerPreviews.Insert(node);
+        if (node.Tag == "dayz-map")
+            Maps.Insert(node);
 
         if (node.Tag == "form")
             node.Form = node;
@@ -664,6 +675,7 @@ class DZWDocument
             Controls.Clear();
             TabOrder.Clear();
             PlayerPreviews.Clear();
+            Maps.Clear();
             HasInputs = false;
         }
 
@@ -674,6 +686,43 @@ class DZWDocument
 
     bool Prepare(DZWNode node, map<string, string> data, string folder)
     {
+        if ((node.Tag == "canvas" || node.Tag == "dayz-map") && node.Children.Count() > 0)
+        {
+            Error = node.Tag + " cannot contain child elements or text";
+            return false;
+        }
+
+        if (node.Tag == "canvas")
+        {
+            node.ImageWidth = 300;
+            node.ImageHeight = 150;
+            if (node.Attr.Contains("width"))
+                node.ImageWidth = DZWebCanvas.Dimension(node.Attr.Get("width"));
+            if (node.Attr.Contains("height"))
+                node.ImageHeight = DZWebCanvas.Dimension(node.Attr.Get("height"));
+            if (node.ImageWidth <= 0 || node.ImageHeight <= 0)
+            {
+                Error = "Canvas width and height must be positive integers. Use CSS for display units.";
+                return false;
+            }
+
+            node.CanvasView = new DZWebCanvas(node.ImageWidth, node.ImageHeight, folder, Remote);
+        }
+        else if (node.Tag == "dayz-map")
+        {
+            node.ImageWidth = 480;
+            node.ImageHeight = 320;
+            node.MapView = new DZWMap;
+            foreach (string name, string value : node.Attr)
+            {
+                if (!node.MapView.Configure(name, value))
+                {
+                    Error = "Invalid dayz-map attribute: " + name;
+                    return false;
+                }
+            }
+        }
+
         // Fragments and repeated templates inherit the source document's origin.
         if (node.Tag == "item-preview" || node.Tag == "player-preview")
         {

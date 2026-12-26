@@ -41,6 +41,14 @@ if (!m_WebView.LoadFile("FieldPanel/gui/pages/duty/index.html") || !m_WebView.Re
 
 用 `LoadFile` 或 `LoadHTML` 加载[预览标签](HTML.md#物品与角色预览)，在页面就绪或 `Repeat` 成功后按 ID 调用[预览接口](API.md#原生预览接口)。清单可以只为选中项创建一个 `<item-preview>`，用 `SetItemPreview` 切换类名，另用 `SetData` 显示数量和耐久。`<player-preview>` 默认跟随本机角色重生。要求展示其他玩家时传入已有的 `DayZPlayer`，不能用字符串 ID 代替。角色控件由核心管理，隐藏或换页后重新获取。
 
+## 接入原生地图
+
+先确认当前核心有 `SetMapView`。把空的 `<dayz-map id="routeMap" data-action="pickRally"></dayz-map>` 放在面板中，给它明确的宽高。注册选点回调后，检查 `e.HasMapPosition`，用 `e.MapPosition` 取得世界坐标。远程页在加载成功后添加标记。详见[原生地图示例](HTML.md#原生地图)和[接口说明](API.md#原生地图接口)。
+
+## 使用画布
+
+确认项目的核心提供 `GetCanvas`。页面里放 `<canvas id="chart" width="600" height="240"></canvas>`，用 CSS 控制显示尺寸。加载成功后调用 `DZWebCanvas chart = m_WebView.GetCanvas("chart");`。绘图接口查 `api.json` 中的 `canvas.methods`，示例见[画布与点击坐标](HTML.md#画布与点击坐标)。同一节点会保留绘图指令。换页、替换节点后重新取得画布并绘制。
+
 ## 远程面板
 
 核对所用版本。外链与图片需要 `DZWRemoteResources`，自动骨架屏需要 `DZWLoading`，跨重启缓存和增量更新还需要 `DZWPageCache` 与服务端清单。需要远程资源时使用配套核心，确保只加载一份。用独立视图加载宿主指定的可信地址。入口示例、同源 CSS、纹理响应和动作协议见 [远程页面](REMOTE.md)。按项目实际 URL 配置，`127.0.0.1` 只适用于同机调试。

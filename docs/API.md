@@ -1,12 +1,12 @@
 # DZWebView 脚本 API
 
-适用范围为核心包 `DZWebView` 的 `3_Game` 模块。入口在 `source/DZWebView/Scripts/3_Game/DZWebView.c`。本章覆盖 51 个业务方法、构造和析构。末尾另列 13 个由引擎或组件自身调度的入口。接口清单中的 `clientOnly: true` 表示该声明位于 `#ifndef SERVER` 内。
+适用范围为核心包 `DZWebView` 的 `3_Game` 模块。入口在 `source/DZWebView/Scripts/3_Game/DZWebView.c`。本章覆盖 `DZWebView` 的 56 个业务方法、构造和析构，以及 `DZWebCanvas` 的 15 个方法。末尾另列 13 个由引擎或组件自身调度的入口。接口清单中的 `clientOnly: true` 表示该声明位于 `#ifndef SERVER` 内。
 
 以下每个代码块是独立用法，`view` 代表宿主保存的实例。按 ID 查找时写 `"send"`，只有 `QueryIDs` 使用 `"#send"` 这样的选择器。方法名、ID、模板名、动作名和绑定键区分大小写。数组结果先赋给局部变量再遍历。带默认值的尾部参数可以省略。
 
 - 成功换页保留视图、宿主数据、动作与 URL 订阅，带远程配置的页面会重新初始化 `ui.*` 数据，重建节点、输入状态、焦点和滚动位置。所有新加载先解除上一个请求，即使新加载失败也是如此。解析失败保留当前页面。
 - 普通修改立即更新节点数据，视觉变化合并到下一次 GUI 队列处理。测量前需要同步时调用 `Refresh()`。若目标是窗口化列表项，先滚入视口再访问原生控件。
-- `DZWebEvent` 处理器形如 `void OnSave(DZWebEvent e)`。五个字符串字段为 `Type`、`Action`、`Id`、`Value`、`Argument`，另有布尔字段 `Checked`。URL 回调单独使用 `void OnPageLoaded(bool success, string reason)`。
+- `DZWebEvent` 处理器形如 `void OnSave(DZWebEvent e)`。字符串字段有 `Type`、`Action`、`Id`、`Value`、`Argument`。勾选状态取 `Checked`。地图选点检查 `HasMapPosition` 后读 `MapPosition` 的世界坐标。画布点击检查 `HasCanvasPosition` 后读 `CanvasPosition` 的逻辑坐标。URL 回调单独使用 `void OnPageLoaded(bool success, string reason)`。
 
 ## 宿主与生命周期
 
@@ -176,7 +176,7 @@ string label = view.GetText("title");
 
 ### `bool SetText(string id, string text)`
 
-直接替换普通文字叶子的文本。找不到目标、有绑定、有子节点或目标为 input、img、item-preview、player-preview 时返回 false。已绑定文本请改用 SetData。
+直接替换普通文字叶子的文本。找不到目标、有绑定、有子节点或目标为 input、img、item-preview、player-preview、dayz-map、canvas 时返回 false。已绑定文本请改用 SetData。
 
 ```cpp
 view.SetText("title", "补给登记");
@@ -248,6 +248,172 @@ bool ready = view.RefreshPlayerPreview("survivor");
 
 ```cpp
 PlayerPreviewWidget preview = view.GetPlayerPreviewWidget("survivor");
+```
+
+## 原生地图接口
+
+### `bool SetMapView(string id, vector center, float scale = 0.33)`
+
+设置 `<dayz-map>` 的世界中心和原生比例，并更新 data-center、data-scale。目标缺失、标签不符、比例不在 (0, 1] 时返回 false。只修改一项可用 SetAttribute，原生拖动和缩放后的实时值从 GetMapWidget 读取。
+
+```cpp
+view.SetMapView("routeMap", Vector(7500, 0, 7600), 0.20);
+```
+
+### `bool AddMapMarker(string id, vector position, string label = "", int color = 0xffe34c39, string icon = "")`
+
+向指定地图追加一个标记。颜色为 ARGB，icon 为游戏资源路径，留空使用 DayZ 营地图标。中文等非 ASCII 文字使用随图标定位的中日韩字体标签。目标缺失或标签不符返回 false。标记记录在当前节点，窗口化列表重建后恢复，换页或替换节点后清空。
+
+```cpp
+view.AddMapMarker("routeMap", Vector(7500, 0, 7600), "营地", ARGB(255, 224, 64, 38));
+```
+
+### `bool ClearMapMarkers(string id)`
+
+清空这一张地图的原生用户标记、文字标签和节点保存的标记。目标缺失或标签不符返回 false。要只更新一个点，可在业务层保留列表，清空后重新添加所需标记。
+
+```cpp
+view.ClearMapMarkers("routeMap");
+```
+
+### `MapWidget GetMapWidget(string id)`
+
+仅客户端。先处理待绘制的更改，再返回原生 MapWidget。目标错误或控件尚未创建、已被回收时返回 null。可调用 GetMapPos、GetScale、MapToScreen、ScreenToMap。GetWidgetById 返回外层 Frame。换页和列表重建后重新获取控件。
+
+```cpp
+MapWidget terrain = view.GetMapWidget("routeMap");
+```
+
+## 画布接口
+
+### `DZWebCanvas GetCanvas(string id)`
+
+在 DZWebView 上按裸 ID 查找 `<canvas>`，没有页面、节点缺失或标签不符时返回 null。节点还没有原生控件时也能记录绘图指令。节点替换、模板重建或换页后需要重新获取。
+
+```cpp
+DZWebCanvas canvas = view.GetCanvas("chart");
+```
+
+以下方法在返回的 `DZWebCanvas` 上调用。`docs/api.json` 中的 `canvas.methods` 单独列出它们。坐标原点为内容区左上角，X 向右，Y 向下。`vector` 点只读取前两项。颜色为 `0xAARRGGBB` 或 `ARGB(a, r, g, b)`。图形按调用顺序叠加，线宽、半径、字体大小和矩形尺寸取正数。
+
+### `int GetWidth()`
+
+返回 HTML width 指定的逻辑宽度，省略时为 300。CSS 显示宽度不改变此值。
+
+```cpp
+int w = canvas.GetWidth();
+```
+
+### `int GetHeight()`
+
+返回 HTML height 指定的逻辑高度，省略时为 150。CSS 显示高度不改变此值。
+
+```cpp
+int h = canvas.GetHeight();
+```
+
+### `vector ScreenToCanvas(float x, float y)`
+
+把屏幕像素转换到画布坐标，包含内容区偏移及缩放，保留越界值。画布尚未显示或尺寸为零时返回 (-1, -1, 0)。坐标换算适用于未旋转的画布和父级。
+
+```cpp
+vector point = canvas.ScreenToCanvas(mouseX, mouseY);
+```
+
+### `vector CanvasToScreen(float x, float y)`
+
+把逻辑点转换为屏幕像素。未显示或尺寸为零时返回 (-1, -1, 0)。修改布局后需要立即换算时先调用 view.Refresh()。
+
+```cpp
+vector pixel = canvas.CanvasToScreen(150, 75);
+```
+
+### `void Clear()`
+
+清空绘图记录和当前图形、文字、图片。保留元素、CSS 背景及事件。刷新动态图表时先清空再画当前帧。
+
+```cpp
+canvas.Clear();
+```
+
+### `void DrawLine(float x1, float y1, float x2, float y2, float width, int color)`
+
+在两点之间绘制带抗锯齿的圆头线段，width 为线宽。连续折线可使用 `DrawPolygon(points, width, color, false)`，避免半透明接点重复着色。
+
+```cpp
+canvas.DrawLine(20, 100, 200, 50, 3, 0xff00ff88);
+```
+
+### `void DrawRect(float x, float y, float width, float height, float lineWidth, int color)`
+
+以左上角、宽高和线宽画空心矩形，描边以边界为中心。
+
+```cpp
+canvas.DrawRect(10, 10, 120, 60, 2, 0xff99bbcc);
+```
+
+### `void FillRect(float x, float y, float width, float height, int color)`
+
+按左上角和宽高填充矩形，可用于柱状图和半透明选区。
+
+```cpp
+canvas.FillRect(50, 50, 100, 60, 0xff3498db);
+```
+
+### `void DrawCircle(float x, float y, float radius, float width, int color)`
+
+按圆心、半径和线宽绘制圆环。圆环、圆弧和实心圆默认按像素覆盖率平滑边缘。
+
+```cpp
+canvas.DrawCircle(80, 75, 40, 3, 0xff88ddcc);
+```
+
+### `void FillCircle(float x, float y, float radius, int color)`
+
+按圆心和半径填充实心圆。保持 CSS 内容区与逻辑画布同宽高比可避免显示为椭圆。
+
+```cpp
+canvas.FillCircle(200, 90, 12, 0xffff5500);
+```
+
+### `void DrawArc(float x, float y, float radius, float startAngle, float endAngle, float width, int color)`
+
+按起止角度绘制圆弧，单位为度。0° 在正右，正角度顺时针，负方向可逆时针绘制。起止差限制在一圈内，相同角度不绘制。
+
+```cpp
+canvas.DrawArc(75, 75, 48, -90, 180, 6, 0xff57dab8);
+```
+
+### `void DrawBezier(vector start, vector controlA, vector controlB, vector finish, float width, int color)`
+
+按起点、两个控制点和终点绘制三次贝塞尔曲线。曲线按显示尺寸分段。
+
+```cpp
+canvas.DrawBezier(Vector(10, 110, 0), Vector(80, 0, 0), Vector(190, 150, 0), Vector(280, 25, 0), 3, 0xff75e1c7);
+```
+
+### `void DrawPolygon(array<vector> points, float width, int color, bool closed = true)`
+
+依次连接至少两个顶点，默认闭合描边，传 false 绘制开放折线。调用时复制坐标，后续修改原数组不会变更已绘制的内容。
+
+```cpp
+canvas.DrawPolygon(points, 2, 0xff57dab8, false);
+```
+
+### `void DrawText(string text, float x, float y, float size, int color)`
+
+从左上角绘制单行文字，使用核心的中日韩字体。size 是逻辑字号。裁剪范围为画布内容区。
+
+```cpp
+canvas.DrawText("玩家在线人数", 20, 20, 18, 0xffffffff);
+```
+
+### `bool DrawImage(string source, float x, float y, float width, float height, int color = 0xffffffff)`
+
+把图片拉伸到目标矩形，可选 ARGB 乘色。沿用 img 的页面相对路径、游戏图集和远程预加载规则。尺寸不为正或资源路径未获接受时返回 false。true 表示绘制请求已接受，实际贴图仍须存在并可由引擎读取。
+
+```cpp
+bool accepted = canvas.DrawImage("images/marker_ca.paa", 16, 12, 32, 32);
 ```
 
 ## 状态与样式
@@ -470,4 +636,4 @@ override bool OnFocusLost(Widget w, int x, int y)
 override bool OnChange(Widget w, int x, int y, bool finished)
 ```
 
-`GetWebView()` 是演示菜单暴露的访问器。`DZWNode`、`DZWDocument`、`DZWStyle`、`DZWLayout`、`DZWPageRequest` 等属于实现细节。业务层以 `DZWebView` 和 `DZWebEvent` 为接口边界。
+`GetWebView()` 是演示菜单暴露的访问器。`DZWNode`、`DZWDocument`、`DZWStyle`、`DZWLayout`、`DZWPageRequest` 等属于实现细节。业务层使用 `DZWebView`、`DZWebCanvas` 和 `DZWebEvent`。

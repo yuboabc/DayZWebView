@@ -24,6 +24,8 @@
 | `img` | 行内图片，无需闭合。需有效 src 或 data-dayz-src。默认白色乘色，可声明 width、height。alt 可留给浏览器预览，游戏没有自动替代文本渲染 |
 | `item-preview` | 本地页面的原生 `ItemPreviewWidget`。行内元素，固有尺寸 48 × 48 px。用 `data-item` 指定物品类名 |
 | `player-preview` | 本地页面的原生 `PlayerPreviewWidget`。行内元素，固有尺寸 180 × 320 px。默认跟随本机角色，可选拖动旋转和滚轮缩放 |
+| `dayz-map` | 本地和远程页面的原生 `MapWidget`。行内元素，固有尺寸 480 × 320 px，显示当前任务世界 |
+| `canvas` | 本地和远程页面的绘图区域。行内元素，默认逻辑尺寸 300 × 150，通过 `GetCanvas` 获取 `DZWebCanvas` |
 | `a` | `href="#job0"` 滚到本页目标，`href="#"` 回根页面顶部。其他地址不会自动打开浏览器或请求页面。跨页用命名动作 |
 | `ul ol li` | 列表符号、序号。ol 的 start 指定起始整数，li 的 value 改变本项和后续序号。默认 ul 左留 1.5em，ol 左留 2em |
 | `table caption thead tbody tfoot tr th td` | 表格及行组。th 默认居中、粗体。单元格支持 colspan，默认垂直居中。无 rowspan。显式写出希望选择器匹配的行组 |
@@ -45,6 +47,8 @@
 | 控件 | `type name value checked readonly placeholder maxlength tabindex for open` | 通过 `SetValue`、`SetChecked`、`SetOpen` 更新当前状态。其他结构属性需要重建对应片段 |
 | 资源和导航 | `src data-dayz-src href rel as` | 可换 img 的 src 或 data-dayz-src。链接目标需要替换对应节点或改用命名动作 |
 | 物品与角色预览 | `data-item data-player data-yaw data-zoom data-interactive` | 用 `SetItemPreview` 换物品，`SetPlayerPreview` 绑定已有玩家，单个属性用 `SetAttribute` |
+| 原生地图 | `data-center data-scale data-interactive data-action` | 用 `SetMapView` 设置视野，`AddMapMarker` 和 `ClearMapMarkers` 管理标记，点击时读取 `e.MapPosition` |
+| 画布 | `width height data-action` | 宽高属性为正整数，决定绘图坐标系。CSS 控制显示尺寸。点击时先判断 `e.HasCanvasPosition` 再用 `e.CanvasPosition` |
 | 列表和表格 | `start value colspan` | 仅按对应标签的规则解释，改变结构时重建片段 |
 
 布尔属性由**是否存在**判断，`disabled="false"` 仍会禁用，`checked="0"` 仍会选中。初始关闭请省略该属性。`GetAttribute` 读不到当前输入值、当前勾选状态与计算后的 CSS。用 `GetValue`、`IsChecked`、`IsOpen` 读取交互状态。检查空值属性是否存在时，可以按 `QueryIDs("#send[disabled]")` 获得快照。
@@ -86,7 +90,7 @@ void OnChoose(DZWebEvent e)
 1. `Repeat` 仅替换模板源码中的 `$index`。第一次迭代产出 `job0`、`data-value="0"` 和 `{{job.0.state}}`。模板内每个需要重复的 ID 都要加索引。重复显示到两个容器时，两个容器中的 ID 仍须互异。
 2. `{{job.0.state}}` 使用完整字符串作为键。去掉键两端空白，不求值，不访问对象成员，不支持条件、循环和过滤器。空键及缺少 `}}` 会报错。没有绑定值时显示空串。
 3. 绑定只作用于文本。`src="{{icon}}"` 或 `class="{{state}}"` 不会插值。更新图片用 `SetAttribute`，切换状态用 `SetClass`。普通无绑定叶子用 `SetText`。不要把玩家昵称等文本拼进 HTML。
-4. `SetInnerHTML`、`AppendHTML` 需要已存在的容器，排除 input、img、item-preview、player-preview、br、hr。片段不能声明 head、style、link、template 或 script。先解析、检查 ID，再改旧树。替换会丢弃原子树的焦点和输入状态。需要保留时先存入控制器。
+4. `SetInnerHTML`、`AppendHTML` 需要已存在的容器，排除 input、img、item-preview、player-preview、dayz-map、canvas、br、hr。片段不能声明 head、style、link、template 或 script。先解析、检查 ID，再改旧树。替换会丢弃原子树的焦点和输入状态。需要保留时先存入控制器。
 5. 同一个实例换页仍保留键值。可用 `SetData(key, "")` 清空显示内容。跨玩家或会话需要隔离数据时销毁旧实例。
 
 ## 物品与角色预览
@@ -134,6 +138,133 @@ void FollowLocalSurvivor()
 ```
 
 传 `SetPlayerPreview("survivor", null)` 可清空。可见预览约每 0.2 秒同步手持物和直接装备，必要时用 `RefreshPlayerPreview("survivor")` 立即刷新。访问原生控件用 `GetPlayerPreviewWidget("survivor")`，先检查返回值。隐藏、换页或列表回收后重新获取。请让视图管理控件和展示模型，关闭预览不会删除玩家。
+
+## 原生地图
+
+`<dayz-map>` 在游戏内显示当前世界。`LoadFile`、`LoadHTML` 和 `LoadURL` 都可以使用。标签内留空。下面的例子让玩家点击地图选择一个集合点，下一次点击会替换旧标记。
+
+```html
+<dayz-map id="routeMap" data-scale="0.33" data-action="pickRally"
+          style="display:block;width:100%;height:360px"></dayz-map>
+```
+
+```cpp
+// 在持有 m_WebView 的控制器中注册一次
+m_WebView.RegisterAction("pickRally", ScriptCaller.Create(OnPickRally));
+```
+
+```cpp
+void OnPickRally(DZWebEvent e)
+{
+    if (!e.HasMapPosition)
+        return;
+
+    m_WebView.ClearMapMarkers(e.Id);
+    m_WebView.AddMapMarker(e.Id, e.MapPosition, "集合点", ARGB(255, 224, 64, 38));
+}
+```
+
+| 属性 | 默认值与用途 |
+| --- | --- |
+| `data-center` | 省略时读取当前世界的 `CfgWorlds … centerPosition`。填写用空格分隔的 `X Z` 或 `X Y Z`，如 `data-center="7500 7600"`。两项时 Y 取 0 |
+| `data-scale` | 原生地图比例，默认 `0.33`，大于 0 且不超过 1。较小的值显示更近的范围，实际范围由引擎决定 |
+| `data-interactive` | 默认 `true`。地图接收原生拖动与滚轮。写 `false` 可作为静态地图，滚轮留给外层滚动区。`disabled` 和 `pointer-events:none` 也会关闭鼠标交互 |
+| `data-action` | 可选。按下和松开都在同一张地图上且位移不超过 4 个屏幕像素时发送 `click`。先检查 `e.HasMapPosition`，再读取 `e.MapPosition` 的 X、Z。需要地形高度时由宿主查询 |
+
+加载完成后可以调整地图或添加多个标记。远程页请在 `GetOnURLLoaded()` 成功回调中初始化，重新加载页面后再添加业务标记。地图不会自动标出玩家、读取背包中的纸质地图或改写存档。
+
+```cpp
+m_WebView.SetMapView("routeMap", Vector(7500, 0, 7600), 0.20);
+m_WebView.AddMapMarker("routeMap", Vector(7500, 0, 7600), "营地");
+m_WebView.SetAttribute("routeMap", "data-scale", "0.12");
+```
+
+`GetAttribute` 读取声明值。读取玩家拖动或滚轮缩放后的实际视野，以及转换屏幕坐标，请在客户端获取原生控件。坐标传入屏幕像素，无需减去面板偏移。列表行被回收、节点被替换或重新加载后按 ID 重新获取。
+
+```cpp
+#ifndef SERVER
+MapWidget terrain = m_WebView.GetMapWidget("routeMap");
+if (terrain)
+{
+    vector center = terrain.GetMapPos();
+    float scale = terrain.GetScale();
+    vector pixel = terrain.MapToScreen(center);
+    vector worldPos = terrain.ScreenToMap(pixel);
+}
+#endif
+```
+
+## 画布与点击坐标
+
+在 HTML 里放一个空的 `<canvas>`。绘图由宿主的 Enforce Script 完成。下面的例子画一张在线人数趋势图，点击任意一列可查看该时段的人数。
+
+```html
+<canvas id="chart" width="600" height="240" data-action="inspectChart"></canvas>
+```
+
+```css
+#chart {
+    display: block;
+    width: 100%;
+    height: auto;
+    background-color: #10222b;
+}
+```
+
+控制器在初始化时注册一次动作。`LoadFile` 或 `LoadHTML` 成功后调用 `DrawChart(5)`。`LoadURL` 页面在 `GetOnURLLoaded()` 成功回调中调用。
+
+```cpp
+m_WebView.RegisterAction("inspectChart", ScriptCaller.Create(OnInspectChart));
+```
+
+```cpp
+void DrawChart(int selected)
+{
+    DZWebCanvas chart = m_WebView.GetCanvas("chart");
+    if (!chart)
+        return;
+
+    chart.Clear();
+    int players[6] = { 12, 24, 19, 35, 29, 42 };
+    chart.DrawText("在线人数", 24, 14, 20, 0xffe6f3f5);
+    chart.DrawText(players[selected].ToString() + " / 60", 468, 14, 20, 0xff53dfbf);
+    chart.FillRect(selected * 100, 50, 100, 154, 0x184de6c7);
+    for (int row = 0; row <= 3; row++)
+    {
+        float y = 54 + row * 50;
+        chart.DrawLine(24, y, 576, y, 1, 0xff27444f);
+    }
+
+    array<vector> points = new array<vector>;
+    for (int i = 0; i < 6; i++)
+        points.Insert(Vector(50 + i * 100, 204 - players[i] * 2.5, 0));
+
+    chart.DrawPolygon(points, 3, 0xff53dfbf, false);
+    vector point = points[selected];
+    chart.FillCircle(point[0], point[1], 6, 0xffffffff);
+    for (int hour = 0; hour < 6; hour++)
+    {
+        int clockHour = hour + 12;
+        chart.DrawText(clockHour.ToString() + "时", 36 + hour * 100, 212, 14, 0xff9bb5c1);
+    }
+}
+
+void OnInspectChart(DZWebEvent e)
+{
+    if (e.HasCanvasPosition)
+    {
+        int index = Math.Floor(e.CanvasPosition[0] / 100);
+        DrawChart(index);
+    }
+}
+```
+
+### 尺寸、图片和生命周期
+
+- `width="600" height="240"` 定义逻辑尺寸。只写 CSS 时逻辑尺寸仍为 300 × 150。原点在画布内容区左上角，X 向右、Y 向下。要保持圆形，使用等比的 CSS 内容区，例如 `width:100%;height:auto`。
+- 绘图在 `Clear()` 前持续叠加。隐藏、重排、改变透明度、窗口化列表回收和重建都保留同一节点的绘制记录。换页、替换节点或重新展开模板后再次调用 `GetCanvas` 并绘制。
+- 本地图片与 `img` 共用路径规则。远程页可用 `<link rel="preload" as="image" href="images/marker.png">` 声明图片，成功加载页面后调用 `chart.DrawImage("images/marker.png", 24, 24, 32, 32)`。这里使用页面中的图片路径，后端仍按远程图片协议提供纹理。
+- 画布放在地图或其他交互控件上方作纯装饰时，加 `pointer-events:none` 并省略动作。需要选点时用 `data-action`。屏幕坐标和绘图坐标可通过 `ScreenToCanvas` 和 `CanvasToScreen` 换算。避免给需要精确选点的画布及祖先设置 CSS 旋转。
 
 ## 本地图像与路径
 

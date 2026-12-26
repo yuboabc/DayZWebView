@@ -4,6 +4,10 @@
 
 `LoadURL` 拒绝 `<item-preview>` 和 `<player-preview>`。`SetInnerHTML`、`AppendHTML` 以及 `Repeat` 展开的片段沿用远程页面限制。远程页需要商品图时可用 `img`。需要实时模型时，在宿主中使用独立的本地视图，由 `LoadFile` 或 `LoadHTML` 创建预览，交给客户端脚本更新。
 
+远程页面可声明 `<dayz-map id="routeMap" data-scale="0.33" data-action="pickRally"></dayz-map>`。底图来自客户端当前任务世界，无需下载地图图片。`actions.json` 可将选点动作通过 `emit` 交给已注册的宿主回调。坐标从 `e.MapPosition` 读取，标记和图标由 Enforce 脚本设置。每次成功加载新文档后，在 `GetOnURLLoaded()` 回调中重新添加业务标记。
+
+远程页面可以放置 `<canvas>`，由客户端在加载成功后通过 `GetCanvas` 绘制。`DrawImage` 使用页面已声明的同源图片或 `set:` 图集。只在绘图指令里使用的图片，需要在 HTML 预先声明，例如 `<link rel="preload" as="image" href="images/marker.png">`。随后使用 `canvas.DrawImage("images/marker.png", 8, 8, 24, 24)`。未声明的路径返回 false。`actions.json` 的 `emit` 可以把画布点击转给宿主回调，坐标取 `e.CanvasPosition`，绘图代码留在 Enforce Script 中。
+
 ## 在本机打开示例
 
 技能自带 [后端与页面](../assets/Remote/) 和 [核心 PBO](../assets/DZWebView.pbo)。将后端模板复制到项目的服务目录，再按项目需要改动。接入自有菜单用下文的宿主代码。Home 和电台入口仅随完整 SDK 的演示插件提供。

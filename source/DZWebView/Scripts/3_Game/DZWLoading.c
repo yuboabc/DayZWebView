@@ -172,7 +172,7 @@ class DZWLoading
         float y = oy + box.Y;
         float w = box.W;
         float h = box.H;
-        if (node.Tag == "img")
+        if (node.IsMedia())
         {
             Bar(x, y, w, h, 0xff456668, 12);
             return;

@@ -7,6 +7,10 @@ class DZWebEvent
     string Value;
     string Argument;
     bool Checked;
+    bool HasMapPosition;
+    vector MapPosition;
+    bool HasCanvasPosition;
+    vector CanvasPosition;
 }
 
 class DZWebView extends ScriptedWidgetEventHandler
@@ -333,6 +337,9 @@ class DZWebView extends ScriptedWidgetEventHandler
             CheckFocus();
 
 #ifndef SERVER
+        foreach (DZWNode mapNode : m_Page.Maps)
+            mapNode.MapView.Tick();
+
         // Use the existing GUI tick and keep inventory work off the layout path.
         if (m_Page.PlayerPreviews.Count())
         {
@@ -372,6 +379,15 @@ class DZWebView extends ScriptedWidgetEventHandler
             return null;
 
         return node.Visual.Frame;
+    }
+
+    DZWebCanvas GetCanvas(string id)
+    {
+        DZWNode node = Find(id);
+        if (!node)
+            return null;
+
+        return node.CanvasView;
     }
 
     protected void MatchIDs(DZWNode node, array<ref DZWRule> rules, array<string> result)
@@ -470,7 +486,55 @@ class DZWebView extends ScriptedWidgetEventHandler
         return true;
     }
 
+    bool SetMapView(string id, vector center, float scale = 0.33)
+    {
+        DZWNode node = Find(id);
+        if (!node || !node.MapView || scale <= 0 || scale > 1)
+            return false;
+
+        // Apply even when the attributes are unchanged. The user may have
+        // moved the map since the last programmatic view change.
+        node.MapView.SetScale(scale);
+        node.MapView.SetCenter(center);
+        node.Attr.Set("data-center", center.ToString(false));
+        node.Attr.Set("data-scale", scale.ToString());
+        node.Changed(true);
+        Invalidate();
+        return true;
+    }
+
+    bool AddMapMarker(string id, vector position, string label = "", int color = 0xffe34c39, string icon = "")
+    {
+        DZWNode node = Find(id);
+        if (!node || !node.MapView)
+            return false;
+
+        node.MapView.AddMarker(position, label, color, icon);
+        return true;
+    }
+
+    bool ClearMapMarkers(string id)
+    {
+        DZWNode node = Find(id);
+        if (!node || !node.MapView)
+            return false;
+
+        node.MapView.ClearMarkers();
+        return true;
+    }
+
 #ifndef SERVER
+    MapWidget GetMapWidget(string id)
+    {
+        if (m_Queued)
+            Refresh();
+        DZWNode node = Find(id);
+        if (!node || !node.MapView)
+            return null;
+
+        return node.MapView.Control;
+    }
+
     bool RefreshPlayerPreview(string id)
     {
         if (m_Queued)
@@ -524,6 +588,9 @@ class DZWebView extends ScriptedWidgetEventHandler
         else if (name == "data-player" && node.Tag == "player-preview" && value != "bound")
             node.PreviewPlayer = null;
         else if (name == "data-action" || (name.IndexOf("data-") != 0 && name.IndexOf("aria-") != 0 && name != "title"))
+            return false;
+
+        if (node.MapView && !node.MapView.Configure(name, value))
             return false;
 
         node.Attr.Set(name, value);
@@ -1245,7 +1312,7 @@ class DZWebView extends ScriptedWidgetEventHandler
         m_Actions.Remove(name);
     }
 
-    protected bool Dispatch(DZWNode node, string kind, string action)
+    protected bool Dispatch(DZWNode node, string kind, string action, bool hasPosition = false, vector position = "0 0 0")
     {
         ScriptCaller callback = m_Actions.Get(action);
         DZWRemoteAction remote;
@@ -1261,6 +1328,16 @@ class DZWebView extends ScriptedWidgetEventHandler
         e.Value = node.Value;
         e.Argument = node.Argument;
         e.Checked = node.Checked;
+        if (hasPosition && node.MapView)
+        {
+            e.HasMapPosition = true;
+            e.MapPosition = position;
+        }
+        if (hasPosition && node.CanvasView)
+        {
+            e.HasCanvasPosition = true;
+            e.CanvasPosition = position;
+        }
         if (node.Tag == "details")
             e.Checked = node.Attr.Contains("open");
 
@@ -1403,6 +1480,18 @@ class DZWebView extends ScriptedWidgetEventHandler
             }
 
 #ifndef SERVER
+            if (node.MapView)
+            {
+                if (w == node.MapView.Control && node.MapView.Interactive(node))
+                {
+                    m_StartMouseX = x;
+                    m_StartMouseY = y;
+                    Press(node);
+                }
+                // Keep native MapWidget panning in charge of the gesture.
+                return false;
+            }
+
             if (DZWPlayerPreview.Interactive(node))
             {
                 m_Drag = node;
@@ -1439,6 +1528,26 @@ class DZWebView extends ScriptedWidgetEventHandler
                 return true;
             }
 
+#ifndef SERVER
+            // A MapWidget receives button events without a ButtonWidget.
+            // Pick only on release inside the same map, never after a pan.
+            if (m_Pressed && m_Pressed.MapView)
+            {
+                DZWNode pressed = m_Pressed;
+                Press(null);
+                if (w == pressed.MapView.Control && pressed.MapView.Interactive(pressed) && pressed.Click != "")
+                {
+                    int dx = x - m_StartMouseX;
+                    int dy = y - m_StartMouseY;
+                    if (dx * dx + dy * dy <= 16)
+                    {
+                        vector position = pressed.MapView.Control.ScreenToMap(Vector(x, y, 0));
+                        Dispatch(pressed, "click", pressed.Click, true, position);
+                    }
+                }
+                return false;
+            }
+#endif
             Press(null);
         }
 
@@ -1450,7 +1559,22 @@ class DZWebView extends ScriptedWidgetEventHandler
         if (button != MouseState.LEFT)
             return false;
 
-        return Activate(Target(w));
+        DZWNode node = Target(w);
+        if (node && node.MapView)
+            return true;
+
+        if (node && node.CanvasView && node.Click != "" && !node.Disabled)
+        {
+            if (node.Style.IgnorePointer)
+                return false;
+
+            vector point = node.CanvasView.ScreenToCanvas(x, y);
+            if (point[0] < 0 || point[1] < 0 || point[0] >= node.CanvasView.GetWidth() || point[1] >= node.CanvasView.GetHeight())
+                return false;
+            return Dispatch(node, "click", node.Click, true, point);
+        }
+
+        return Activate(node);
     }
 
     bool Click(string id)
@@ -1589,6 +1713,11 @@ class DZWebView extends ScriptedWidgetEventHandler
     {
         DZWNode node = Target(w);
 #ifndef SERVER
+        // An interactive MapWidget handles zoom itself. Do not scroll its
+        // enclosing document for the same wheel event.
+        if (node && node.MapView && w == node.MapView.Control && node.MapView.Interactive(node))
+            return false;
+
         if (DZWPlayerPreview.Interactive(node))
         {
             float zoom = DZWPlayerPreview.Zoom(node);
