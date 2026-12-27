@@ -49,6 +49,10 @@ if (!m_WebView.LoadFile("FieldPanel/gui/pages/duty/index.html") || !m_WebView.Re
 
 确认项目的核心提供 `GetCanvas`。页面里放 `<canvas id="chart" width="600" height="240"></canvas>`，用 CSS 控制显示尺寸。加载成功后调用 `DZWebCanvas chart = m_WebView.GetCanvas("chart");`。绘图接口查 `api.json` 中的 `canvas.methods`，示例见[画布与点击坐标](HTML.md#画布与点击坐标)。同一节点会保留绘图指令。换页、替换节点后重新取得画布并绘制。
 
+## 播放短片
+
+先确认核心有 `GetVideo`，手动打包保留 `gui/video.layout` 和 `gui/video-seek.layout`。本地片源放在页面 `videos/` 下并打入业务 PBO。远程片源使用配套服务的同源清单和分块接口。用 `GetOnEvent()` 接收 `loaded`、`play`、`ended`、`error` 等事件，页面加载成功后再绑定。分段播放需要同时部署 `serve.py`、`dzw_video.py`、`texture.py`，在服务端 PATH 提供带 libx264 的 FFmpeg 和 FFprobe。`IsStreaming()` 查询模式，`GetBufferedUntil()` 查询连续缓冲末端。未启用分段时下载完整 MP4 后交给原生播放器。需要无声播放时使用不带音轨的视频。
+
 ## 远程面板
 
 核对所用版本。外链与图片需要 `DZWRemoteResources`，自动骨架屏需要 `DZWLoading`，跨重启缓存和增量更新还需要 `DZWPageCache` 与服务端清单。需要远程资源时使用配套核心，确保只加载一份。用独立视图加载宿主指定的可信地址。入口示例、同源 CSS、纹理响应和动作协议见 [远程页面](REMOTE.md)。按项目实际 URL 配置，`127.0.0.1` 只适用于同机调试。

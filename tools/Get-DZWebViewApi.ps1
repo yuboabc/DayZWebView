@@ -2,12 +2,21 @@
 $root = Split-Path -Parent $PSScriptRoot
 $source = 'source/DZWebView/Scripts/3_Game/DZWebView.c'
 $canvasSource = 'source/DZWebView/Scripts/3_Game/DZWebCanvas.c'
+$videoSource = 'source/DZWebView/Scripts/3_Game/DZWebVideo.c'
 $lines = [IO.File]::ReadAllLines((Join-Path $root $source))
 $reference = [IO.File]::ReadAllText("$root\docs\API.md").Replace("`r", '')
 $notes = @{}
+$videoNotes = @{}
+$videoStart = $reference.IndexOf('## 视频接口')
+$videoEnd = $reference.IndexOf('## 画布接口')
 $pattern = '(?m)^### `([^`\n]+)`\n\n([^\n]+)\n\n```cpp\n([^\n]+)\n```'
 foreach ($item in [regex]::Matches($reference, $pattern)) {
-    $notes[$item.Groups[1].Value] = $item
+    $signature = $item.Groups[1].Value
+    if ($item.Index -gt $videoStart -and $item.Index -lt $videoEnd -and !$signature.StartsWith('DZWebVideo GetVideo(')) {
+        $videoNotes[$signature] = $item
+    } else {
+        $notes[$signature] = $item
+    }
 }
 
 $result = [ordered]@{
@@ -30,10 +39,19 @@ $result = [ordered]@{
         accessor = 'GetCanvas'
         methods = @()
     }
+    video = [ordered]@{
+        class = 'DZWebVideo'
+        source = $videoSource
+        accessor = 'GetVideo'
+        timeUnit = 'milliseconds'
+        callback = 'void OnVideo(DZWebVideo player, string name)'
+        events = @('loaded','play','pause','stop','seeked','ended','waiting','canplay','error')
+        methods = @()
+    }
     internalHooks = @()
 }
 
-function Get-DZWebViewMethodEntry([string]$line, [int]$lineNumber, [bool]$clientOnly) {
+function Get-DZWebViewMethodEntry([string]$line, [int]$lineNumber, [bool]$clientOnly, [hashtable]$examples = $notes) {
     # Public methods use one declaration line. Skip static and protected helpers.
     if ($line -notmatch '^    ((?:override )?([\w<>]+) (~?\w+)\((.*)\))$') { return }
     $signature = $Matches[1]
@@ -55,9 +73,9 @@ function Get-DZWebViewMethodEntry([string]$line, [int]$lineNumber, [bool]$client
         $entry.parameters += $inputParam
     }
     if ($clientOnly) { $entry.clientOnly = $true }
-    if ($notes.ContainsKey($signature)) {
-        $entry.description = $notes[$signature].Groups[2].Value
-        $entry.example = $notes[$signature].Groups[3].Value
+    if ($examples.ContainsKey($signature)) {
+        $entry.description = $examples[$signature].Groups[2].Value
+        $entry.example = $examples[$signature].Groups[3].Value
     }
     return $entry
 }
@@ -89,6 +107,14 @@ for ($i = 0; $i -lt $canvasLines.Length; $i++) {
     $entry = Get-DZWebViewMethodEntry $canvasLines[$i] ($i + 1) $false
     if ($entry -and $entry.name -notin 'DZWebCanvas', 'Paint') {
         $result.canvas.methods += $entry
+    }
+}
+$videoLines = [IO.File]::ReadAllLines((Join-Path $root $videoSource))
+for ($i = 0; $i -lt $videoLines.Length; $i++) {
+    $declaration = $videoLines[$i] -replace ' \{.*\}$', ''
+    $entry = Get-DZWebViewMethodEntry $declaration ($i + 1) $true $videoNotes
+    if ($entry -and $entry.name -notin 'Configure', 'SelectSource', 'Paint', 'Tick', 'Hide', 'Release', 'Dispose') {
+        $result.video.methods += $entry
     }
 }
 $result | ConvertTo-Json -Depth 8

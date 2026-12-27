@@ -240,6 +240,11 @@ class DZWHTMLParser
                         if (doc.Remote.Image(folder, href) == "")
                             return Fail("Invalid image preload: " + href);
                     }
+                    else if (rel == "preload" && node.Attr.Get("as") == "video")
+                    {
+                        if (!doc.Remote.Video(folder, href))
+                            return Fail("Invalid video declaration: " + href);
+                    }
                     continue;
                 }
 

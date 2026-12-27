@@ -8,6 +8,9 @@
 settings.json
 [0-9][0-9][0-9][0-9][0-9][0-9]_*.json
 page_*_ca.paa
+video_[0-9]*.mp4
+video_[-0-9]*_[-0-9]*.json
+.dzw-video-*/
 v1_*_*_*.json
 v1_*_*_*.txt
 v1_*_*_*_ca.paa

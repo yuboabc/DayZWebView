@@ -576,6 +576,8 @@ class DZWVisual
             PlayerView.Paint(node, m_Pose);
         if (node.MapView)
             node.MapView.Paint(Frame, node, m_Pose);
+        if (node.VideoView)
+            node.VideoView.Paint(Frame, node, m_Pose);
 #endif
 
         if (node.Tag == "li" || node.Tag == "summary")
@@ -826,6 +828,8 @@ class DZWVisual
             m_ItemPreview.Clear();
         if (PlayerView)
             PlayerView.Clear();
+        if (node.VideoView)
+            node.VideoView.Hide();
 #endif
         Frame.Show(false, false);
         m_Visible = false;
@@ -870,6 +874,8 @@ class DZWVisual
 #ifndef SERVER
         if (node.MapView)
             node.MapView.Release();
+        if (node.VideoView)
+            node.VideoView.Release();
 #endif
         if (node.Visual.m_Transition || node.Visual.m_Animations)
             active.RemoveItem(node);

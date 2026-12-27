@@ -93,7 +93,7 @@ class DZWImage
         Strip(x2, y, 1, 1, m_Width - x2 - right);
     }
 
-    protected float Position(string term, float free)
+    protected static float Position(string term, float free)
     {
         if (term == "left" || term == "top")
             return 0;
@@ -105,6 +105,29 @@ class DZWImage
             return term.ToFloat();
 
         return free * 0.5;
+    }
+
+    static void Align(string position, float freeX, float freeY, out float x, out float y)
+    {
+        string horizontal = "center";
+        string vertical = "center";
+        if (position != "")
+        {
+            array<string> terms = new array<string>;
+            DZWStyle.Words(position, terms);
+            horizontal = terms[0];
+            if (terms.Count() > 1)
+                vertical = terms[1];
+
+            if (horizontal == "top" || horizontal == "bottom" || vertical == "left" || vertical == "right")
+            {
+                string swap = vertical;
+                vertical = horizontal;
+                horizontal = swap;
+            }
+        }
+        x = Position(horizontal, freeX);
+        y = Position(vertical, freeY);
     }
 
     void Paint(DZWNode node, bool background, DZWPaint pose)
@@ -184,26 +207,10 @@ class DZWImage
                     h = Math.Max(1, sy * scale * pose.SY);
                 }
 
-                string horizontal = "center";
-                string vertical = "center";
-                if (position != "")
-                {
-                    array<string> terms = new array<string>;
-                    DZWStyle.Words(position, terms);
-                    horizontal = terms[0];
-                    if (terms.Count() > 1)
-                        vertical = terms[1];
-
-                    if (horizontal == "top" || horizontal == "bottom" || vertical == "left" || vertical == "right")
-                    {
-                        string swap = vertical;
-                        vertical = horizontal;
-                        horizontal = swap;
-                    }
-                }
-
-                float x = Position(horizontal, (availableW - w) / pose.SX) * pose.SX;
-                float y = Position(vertical, (availableH - h) / pose.SY) * pose.SY;
+                float x, y;
+                Align(position, (availableW - w) / pose.SX, (availableH - h) / pose.SY, x, y);
+                x *= pose.SX;
+                y *= pose.SY;
                 if (smooth)
                 {
                     m_Used = 1;

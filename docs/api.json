@@ -99,7 +99,7 @@
       "signature": "string GetLastError()",
       "returnType": "string",
       "parameters": [],
-      "line": 85,
+      "line": 86,
       "description": "读取最近一次保存的错误，成功加载时清空。加载、片段和样式语法错误常写入它，查询未命中和许多参数错误不会写入。应在相关调用失败后立即读取。",
       "example": "string reason = view.GetLastError();"
     },
@@ -108,7 +108,7 @@
       "signature": "Widget GetRoot()",
       "returnType": "Widget",
       "parameters": [],
-      "line": 90,
+      "line": 91,
       "description": "取得组件创建的视口，加载页面前也可取。它的父级才是传入的宿主。禁止自行 Unlink 或替换组件的事件处理器。",
       "example": "Widget viewport = view.GetRoot();"
     },
@@ -123,7 +123,7 @@
           "defaultExpression": "true"
         }
       ],
-      "line": 95,
+      "line": 96,
       "description": "隐藏时释放输入焦点、拖动、悬停与按下状态，可能触发 change、blur。隐藏整页会释放角色预览控件，保留绑定。Show() 重新显示并刷新。同一页、数据和动作继续保留。",
       "example": "view.Show(false);"
     },
@@ -137,7 +137,7 @@
           "type": "string"
         }
       ],
-      "line": 130,
+      "line": 136,
       "description": "同步读取 DayZ 虚拟路径的 UTF-8 页面，允许本地样式表。读取或解析失败返回 false，可查 GetLastError。以页面目录为相对路径基准。",
       "example": "bool ok = view.LoadFile(\"FieldPanel/gui/pages/duty/index.html\");"
     },
@@ -156,7 +156,7 @@
           "defaultExpression": "\"\""
         }
       ],
-      "line": 143,
+      "line": 149,
       "description": "同步解析字符串，先读 css 参数，再读页面内的 style。禁止外部样式表，图片宜用以 / 开头的 PBO 虚拟路径。解析失败返回 false。",
       "example": "bool ok = view.LoadHTML(\"<p id='info'>就绪</p>\", \"p { color: #80e9c7; }\");"
     },
@@ -165,7 +165,7 @@
       "signature": "ScriptInvoker GetOnURLLoaded()",
       "returnType": "ScriptInvoker",
       "parameters": [],
-      "line": 149,
+      "line": 155,
       "description": "返回本视图复用的 ScriptInvoker。在发起请求前订阅一次，回调为 void OnPageLoaded(bool success, string reason)。成功表示页面就绪，包括打开时从本地完整缓存恢复。需要提前退订时对同一对象调用 Remove(OnPageLoaded)。",
       "example": "view.GetOnURLLoaded().Insert(OnPageLoaded);"
     },
@@ -174,7 +174,7 @@
       "signature": "bool IsLoading()",
       "returnType": "bool",
       "parameters": [],
-      "line": 154,
+      "line": 160,
       "description": "判断当前视图是否仍关联一个请求。完成回调执行前已解除关联。此值不代表网络层是否仍在传输旧请求。",
       "example": "bool waiting = view.IsLoading();"
     },
@@ -183,7 +183,7 @@
       "signature": "bool IsAnimating()",
       "returnType": "bool",
       "parameters": [],
-      "line": 159,
+      "line": 165,
       "description": "检查远程加载动效和页面活动动画队列，包含过渡、等待和无限循环。暂停或仅保持末帧的动画会退出队列。待刷新的改动需先处理，隐藏视图也可能保留队列。",
       "example": "bool active = view.IsAnimating();"
     },
@@ -192,7 +192,7 @@
       "signature": "void CancelLoad()",
       "returnType": "void",
       "parameters": [],
-      "line": 165,
+      "line": 171,
       "description": "解除当前请求与本视图的关联。被解除的请求不再通知此视图，旧页面保留。不会重置其他 Mod 可能共用的 REST 上下文。",
       "example": "view.CancelLoad();"
     },
@@ -206,7 +206,7 @@
           "type": "string"
         }
       ],
-      "line": 175,
+      "line": 181,
       "description": "异步 GET。只接受以小写 http:// 或 https:// 开头且有主机的绝对地址，忽略片段。true 表示已受理，完成结果看回调。立即失败返回 false 并记录错误，不会再触发该次回调。自动显示骨架屏，已有内容时只加顶部加载条。同源样式、动作配置和图片就绪后才切换页面。支持清单的服务会按文件版本增量下载并跨重启复用缓存。打开失败可回退到同 URL 的完整缓存，同页刷新失败保留当前状态。详见远程页面章节。",
       "example": "bool started = view.LoadURL(\"https://example.org/panel\");"
     },
@@ -215,7 +215,7 @@
       "signature": "void Refresh()",
       "returnType": "void",
       "parameters": [],
-      "line": 279,
+      "line": 286,
       "description": "立即合并并处理待刷新的样式、布局和绘制。检查远程版本请重新调用 LoadURL。没有页面或视口为零时无法绘制。连续赋值后需要立即测量、分隔两次动画状态时才手动调用。",
       "example": "view.Refresh();"
     },
@@ -229,7 +229,7 @@
           "type": "string"
         }
       ],
-      "line": 375,
+      "line": 389,
       "description": "返回节点的外层 Frame。ID 不存在、尚未绘制或被窗口化释放时为 null。非空也可能不可见。换页、替换片段和滚动后重新获取。",
       "example": "Widget frame = view.GetWidgetById(\"jobs\");"
     },
@@ -243,9 +243,23 @@
           "type": "string"
         }
       ],
-      "line": 384,
+      "line": 398,
       "description": "在 DZWebView 上按裸 ID 查找 `<canvas>`，没有页面、节点缺失或标签不符时返回 null。节点还没有原生控件时也能记录绘图指令。节点替换、模板重建或换页后需要重新获取。",
       "example": "DZWebCanvas canvas = view.GetCanvas(\"chart\");"
+    },
+    {
+      "name": "GetVideo",
+      "signature": "DZWebVideo GetVideo(string id)",
+      "returnType": "DZWebVideo",
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "line": 407,
+      "description": "在 DZWebView 上按裸 ID 获取客户端播放器。页面未加载、节点不存在或标签不匹配返回 null。换页、替换节点或重建模板后重新获取并绑定事件。",
+      "example": "DZWebVideo player = view.GetVideo(\"briefing\");"
     },
     {
       "name": "QueryIDs",
@@ -257,7 +271,7 @@
           "type": "string"
         }
       ],
-      "line": 412,
+      "line": 446,
       "description": "按文档顺序返回有 ID 的匹配元素，同一元素只返回一次。包括隐藏或尚无 Widget 的节点。无页面、无匹配或选择器编译失败均返回空数组。结果是快照。",
       "example": "array<string> ids = view.QueryIDs(\"#jobs > button.ready, #more\");"
     },
@@ -275,7 +289,7 @@
           "type": "string"
         }
       ],
-      "line": 435,
+      "line": 469,
       "description": "读取标记属性，属性名转小写。缺少节点、属性或空值都可能返回空串。布尔属性可用属性选择器检查。输入框实时值和选中状态走专用 API。",
       "example": "string tag = view.GetAttribute(\"send\", \"data-value\");"
     },
@@ -298,7 +312,7 @@
           "defaultExpression": "0"
         }
       ],
-      "line": 446,
+      "line": 480,
       "description": "设置本地 `<item-preview>` 的 DayZ 物品类名和水平角度（度）。传空类名清空。ID 缺失、标签不符或来源为远程时返回 false。返回 true 也可能因类名无效而留空。",
       "example": "view.SetItemPreview(\"supply\", \"FirstAidKit\", 45);"
     },
@@ -326,7 +340,7 @@
           "defaultExpression": "1"
         }
       ],
-      "line": 465,
+      "line": 499,
       "description": "将本地 `<player-preview>` 绑定到已有的 DayZPlayer，设置水平角度（度）和缩放倍率。显示倍率限制在 0.62 至 3。传 null 清空，恢复跟随本机角色用 SetAttribute(id, \"data-player\", \"self\")。ID 缺失、标签不符或来源为远程时返回 false。",
       "example": "view.SetPlayerPreview(\"survivor\", g_Game.GetPlayer(), 30, 1.2);"
     },
@@ -349,7 +363,7 @@
           "defaultExpression": "0.33"
         }
       ],
-      "line": 489,
+      "line": 523,
       "description": "设置 `<dayz-map>` 的世界中心和原生比例，并更新 data-center、data-scale。目标缺失、标签不符、比例不在 (0, 1] 时返回 false。只修改一项可用 SetAttribute，原生拖动和缩放后的实时值从 GetMapWidget 读取。",
       "example": "view.SetMapView(\"routeMap\", Vector(7500, 0, 7600), 0.20);"
     },
@@ -382,7 +396,7 @@
           "defaultExpression": "\"\""
         }
       ],
-      "line": 506,
+      "line": 540,
       "description": "向指定地图追加一个标记。颜色为 ARGB，icon 为游戏资源路径，留空使用 DayZ 营地图标。中文等非 ASCII 文字使用随图标定位的中日韩字体标签。目标缺失或标签不符返回 false。标记记录在当前节点，窗口化列表重建后恢复，换页或替换节点后清空。",
       "example": "view.AddMapMarker(\"routeMap\", Vector(7500, 0, 7600), \"营地\", ARGB(255, 224, 64, 38));"
     },
@@ -396,7 +410,7 @@
           "type": "string"
         }
       ],
-      "line": 516,
+      "line": 550,
       "description": "清空这一张地图的原生用户标记、文字标签和节点保存的标记。目标缺失或标签不符返回 false。要只更新一个点，可在业务层保留列表，清空后重新添加所需标记。",
       "example": "view.ClearMapMarkers(\"routeMap\");"
     },
@@ -410,7 +424,7 @@
           "type": "string"
         }
       ],
-      "line": 527,
+      "line": 561,
       "clientOnly": true,
       "description": "仅客户端。先处理待绘制的更改，再返回原生 MapWidget。目标错误或控件尚未创建、已被回收时返回 null。可调用 GetMapPos、GetScale、MapToScreen、ScreenToMap。GetWidgetById 返回外层 Frame。换页和列表重建后重新获取控件。",
       "example": "MapWidget terrain = view.GetMapWidget(\"routeMap\");"
@@ -425,7 +439,7 @@
           "type": "string"
         }
       ],
-      "line": 538,
+      "line": 572,
       "clientOnly": true,
       "description": "仅客户端。先处理待绘制的更改，再同步角色、手持物和装备并刷新外观。目标没有可用的角色预览控件时返回 false。普通换装会自动同步，无需逐帧调用。",
       "example": "bool ready = view.RefreshPlayerPreview(\"survivor\");"
@@ -440,7 +454,7 @@
           "type": "string"
         }
       ],
-      "line": 550,
+      "line": 584,
       "clientOnly": true,
       "description": "仅客户端。处理待绘制的更改后返回原生 PlayerPreviewWidget。节点、控件或角色尚未就绪时可返回 null。控件由视图管理，隐藏再显示、换页或列表重建后需重新获取。GetWidgetById 返回的是外层 Frame。",
       "example": "PlayerPreviewWidget preview = view.GetPlayerPreviewWidget(\"survivor\");"
@@ -463,8 +477,8 @@
           "type": "string"
         }
       ],
-      "line": 564,
-      "description": "可写 class、style、title、data-*（排除 data-action）、aria-*，img 另支持 src 和 data-dayz-src。data-value 同步更新事件 Argument，写 src 会去掉覆盖源。目标、图片路径或属性不接受时返回 false。",
+      "line": 598,
+      "description": "可写 class、style、title、data-*（排除 data-action）、aria-*。img 可改 src 和 data-dayz-src，video 可改 src。data-value 同步更新事件 Argument。视频换源会清除旧进度并保留播放器订阅，按原 autoplay 和 preload 设置准备新文件。未接受的属性或路径返回 false。",
       "example": "view.SetAttribute(\"send\", \"data-value\", \"east\");"
     },
     {
@@ -477,7 +491,7 @@
           "type": "string"
         }
       ],
-      "line": 632,
+      "line": 672,
       "description": "从父容器删除节点及全部后代并更新索引，找不到 ID 时返回 false。绑定数据仍在视图中。正在输入的节点被移除时不要依赖 blur 保存数据。",
       "example": "bool removed = view.RemoveElement(\"job2\");"
     },
@@ -495,7 +509,7 @@
           "type": "string"
         }
       ],
-      "line": 702,
+      "line": 742,
       "description": "解析成功后替换子树，去掉容器自身的旧文本和绑定，重置其纵向滚动位置。允许复用被替换子树的 ID。传空串清空。无效容器、冲突 ID 或片段错误会返回 false 并保留原内容。",
       "example": "bool ok = view.SetInnerHTML(\"jobs\", \"<p id='hint'>暂无任务</p>\");"
     },
@@ -513,7 +527,7 @@
           "type": "string"
         }
       ],
-      "line": 707,
+      "line": 747,
       "description": "向容器末尾追加片段，保留原有文本、绑定和子节点。新 ID 必须全局唯一。容器或片段不合法时返回 false，原内容保持不变。",
       "example": "bool ok = view.AppendHTML(\"jobs\", \"<p id='next'>待领取</p>\");"
     },
@@ -535,7 +549,7 @@
           "type": "int"
         }
       ],
-      "line": 714,
+      "line": 754,
       "description": "把模板中所有 $index 替换为从 0 开始的十进制序号，拼接后调用 SetInnerHTML。0 清空容器。负数、模板不存在或生成片段失败返回 false。",
       "example": "bool ok = view.Repeat(\"jobs\", \"job-row\", 3);"
     },
@@ -553,7 +567,7 @@
           "type": "string"
         }
       ],
-      "line": 741,
+      "line": 781,
       "description": "设置单个字符串键并更新所有关联的文本绑定。宿主数据可在加载前写入，换页仍保留。在带动作配置的远程页面上，写入 `ui.*` 只影响本页。相同值不重复刷新。键不存在时占位符显示空串，值按纯文本使用。",
       "example": "view.SetData(\"job.0.title\", \"检查水源\");"
     },
@@ -567,7 +581,7 @@
           "type": "string"
         }
       ],
-      "line": 767,
+      "line": 807,
       "description": "递归合并真实子树的文本，br 插入换行。伪元素和输入值不计入正文。未命中返回空串。",
       "example": "string label = view.GetText(\"title\");"
     },
@@ -585,7 +599,7 @@
           "type": "string"
         }
       ],
-      "line": 776,
+      "line": 816,
       "description": "直接替换普通文字叶子的文本。找不到目标、有绑定、有子节点或目标为 input、img、item-preview、player-preview、dayz-map、canvas 时返回 false。已绑定文本请改用 SetData。",
       "example": "view.SetText(\"title\", \"补给登记\");"
     },
@@ -599,7 +613,7 @@
           "type": "string"
         }
       ],
-      "line": 792,
+      "line": 832,
       "description": "读取节点的当前 Value。输入框和勾选项使用此接口。没有节点返回空串。按钮的 data-value 由事件 Argument 或 GetAttribute 提供。",
       "example": "string name = view.GetValue(\"alias\");"
     },
@@ -617,7 +631,7 @@
           "type": "string"
         }
       ],
-      "line": 801,
+      "line": 841,
       "description": "写入 input 的当前字符串值并清除待提交编辑标记。目标不是 input 时返回 false。不改变原 value 属性、勾选状态，不自动执行 maxlength 截断或触发 input、change。",
       "example": "view.SetValue(\"alias\", \"北岸\");"
     },
@@ -631,7 +645,7 @@
           "type": "string"
         }
       ],
-      "line": 815,
+      "line": 855,
       "description": "读取当前勾选标志。未找到或未勾选返回 false。查询选择器用 :checked，原 checked 标记不随操作写回。",
       "example": "bool checked = view.IsChecked(\"kit\");"
     },
@@ -645,7 +659,7 @@
           "type": "string"
         }
       ],
-      "line": 821,
+      "line": 861,
       "description": "仅当目标为带 open 属性的 details 时返回 true。",
       "example": "bool expanded = view.IsOpen(\"help\");"
     },
@@ -663,7 +677,7 @@
           "type": "bool"
         }
       ],
-      "line": 853,
+      "line": 893,
       "description": "静默展开或折叠 details。展开会关闭同文档内非空 name 相同的其他项。目标缺失或类型错误返回 false。不会触发 ontoggle。",
       "example": "view.SetOpen(\"help\", true);"
     },
@@ -681,7 +695,7 @@
           "type": "bool"
         }
       ],
-      "line": 884,
+      "line": 924,
       "description": "静默更新 checkbox 或 radio。选中单选项会取消同一表单归属和同一非空 name 的其他单选项。节点缺失或类型错误返回 false。",
       "example": "view.SetChecked(\"kit\", true);"
     },
@@ -695,7 +709,7 @@
           "type": "string"
         }
       ],
-      "line": 914,
+      "line": 954,
       "description": "尝试将目标滚入视口并设置原生焦点。需要能显示、未禁用、非 readonly 且有实际控件。负 tabindex 仍可直接尝试。结果以原生焦点是否落在该控件为准。",
       "example": "bool focused = view.Focus(\"alias\");"
     },
@@ -704,7 +718,7 @@
       "signature": "string GetFocusId()",
       "returnType": "string",
       "parameters": [],
-      "line": 922,
+      "line": 962,
       "description": "获取视图跟踪的当前焦点 ID。无焦点或焦点节点没有 ID 时返回空串。",
       "example": "string id = view.GetFocusId();"
     },
@@ -713,7 +727,7 @@
       "signature": "void Blur()",
       "returnType": "void",
       "parameters": [],
-      "line": 930,
+      "line": 970,
       "description": "清除当前视图跟踪的焦点。若存在未提交的编辑，先产生 change，再产生 blur。",
       "example": "view.Blur();"
     },
@@ -728,7 +742,7 @@
           "defaultExpression": "false"
         }
       ],
-      "line": 939,
+      "line": 979,
       "description": "沿文档顺序循环查找可聚焦控件，true 表示反向。跳过负 tabindex、禁用、只读和不可见目标。没有可用目标时返回 false。",
       "example": "bool moved = view.FocusNext(true);"
     },
@@ -746,7 +760,7 @@
           "type": "string"
         }
       ],
-      "line": 968,
+      "line": 1008,
       "description": "按文档顺序收集指定表单中同名 input 的当前值。跳过禁用项和未勾选项，保留 hidden、readonly 和空值。表单无效或没有符合项返回空数组。",
       "example": "array<string> items = view.GetFormValues(\"pack\", \"item\");"
     },
@@ -760,7 +774,7 @@
           "type": "string"
         }
       ],
-      "line": 987,
+      "line": 1027,
       "description": "静默按标记重置普通输入值和勾选项的选中状态，包括禁用输入。勾选项用 SetValue 改过的字符串不会因此还原。目标缺失或不是 form 时返回 false。",
       "example": "bool reset = view.ResetForm(\"pack\");"
     },
@@ -782,7 +796,7 @@
           "type": "bool"
         }
       ],
-      "line": 1012,
+      "line": 1052,
       "description": "添加或移除一个类名，保留其他类。目标缺失、空 token 或含空格时返回 false。整组类名用 SetAttribute 写 class。",
       "example": "view.SetClass(\"job0\", \"selected\", true);"
     },
@@ -800,7 +814,7 @@
           "type": "bool"
         }
       ],
-      "line": 1034,
+      "line": 1074,
       "description": "切换 hidden 属性。隐藏含焦点的子树时先失焦。显示后仍受祖先、details 和样式约束。找不到目标返回 false。",
       "example": "view.SetVisible(\"empty\", false);"
     },
@@ -818,7 +832,7 @@
           "type": "bool"
         }
       ],
-      "line": 1058,
+      "line": 1098,
       "description": "同步 disabled 属性和节点禁用状态。禁用当前焦点节点时先失焦。目标缺失返回 false。对实际控件逐一设置，容器不提供浏览器 fieldset 语义。",
       "example": "view.SetDisabled(\"send\", true);"
     },
@@ -836,7 +850,7 @@
           "type": "string"
         }
       ],
-      "line": 1081,
+      "line": 1121,
       "description": "以声明列表整体替换行内样式，空串清空，省略选择器与花括号。找不到节点或解析失败返回 false。解析成功不能保证渲染器支持每一项。",
       "example": "view.SetStyle(\"job0\", \"color: #fff; opacity: .8;\");"
     },
@@ -863,7 +877,7 @@
           "defaultExpression": "false"
         }
       ],
-      "line": 1103,
+      "line": 1143,
       "description": "更新一个行内属性。末参决定 !important。传空字符串移除同名行内声明，仍可能有简写或样式表生效。保留 -- 自定义属性名大小写。找不到目标、名称无效或多条声明返回 false。",
       "example": "view.SetStyleProperty(\"job0\", \"border-color\", \"#80e9c7\", true);"
     },
@@ -881,7 +895,7 @@
           "type": "float"
         }
       ],
-      "line": 1215,
+      "line": 1255,
       "description": "按像素设置纵向偏移，空 ID 指根滚动区。受范围限制和吸附影响。无页面、无视觉对象或该节点不是可滚动容器时返回 false。true 可表示已在该位置。",
       "example": "bool accepted = view.ScrollTo(\"jobs\", 120);"
     },
@@ -896,7 +910,7 @@
           "defaultExpression": "\"\""
         }
       ],
-      "line": 1234,
+      "line": 1274,
       "description": "返回当前纵向偏移像素，省略参数或传空 ID 读取根滚动区。无页面、无目标和位于顶部时均可能返回 0。",
       "example": "float y = view.GetScrollTop();"
     },
@@ -915,7 +929,7 @@
           "defaultExpression": "\"nearest\""
         }
       ],
-      "line": 1262,
+      "line": 1302,
       "description": "处理待刷新项，从内到外滚动可滚动祖先。支持 nearest、start、center、end。目标缺失、视口隐藏或路径上存在不可显示节点时返回 false。不会自动展开 details。",
       "example": "bool shown = view.ScrollIntoView(\"job2\", \"center\");"
     },
@@ -933,7 +947,7 @@
           "type": "ScriptCaller"
         }
       ],
-      "line": 1305,
+      "line": 1345,
       "description": "将当前视图内一个区分大小写的动作名映射到 void OnSave(DZWebEvent e)。同名注册覆盖旧处理器，多个名字可以共享一个 ScriptCaller。已注册的动作优先于远程 JSON 同名动作。",
       "example": "view.RegisterAction(\"save\", ScriptCaller.Create(OnSave));"
     },
@@ -947,7 +961,7 @@
           "type": "string"
         }
       ],
-      "line": 1310,
+      "line": 1350,
       "description": "删除该视图的指定动作。节点的标记仍保留，后续调用不再分派给原回调。",
       "example": "view.UnregisterAction(\"save\");"
     },
@@ -961,7 +975,7 @@
           "type": "string"
         }
       ],
-      "line": 1580,
+      "line": 1620,
       "description": "刷新待处理布局后激活可见且已创建 Frame 的节点，沿祖先寻找行为。无目标、不可见或未处理可返回 false。禁用节点会消费激活并返回 true，结果不能代表业务成功。",
       "example": "bool handled = view.Click(\"send\");"
     },
@@ -975,7 +989,7 @@
           "type": "string"
         }
       ],
-      "line": 1676,
+      "line": 1716,
       "description": "直接分派 form 的 onsubmit，不自动发 HTTP、不做浏览器校验。表单无效、缺少 onsubmit 或回调不可用返回 false。不要在同一提交回调里递归调用。",
       "example": "bool dispatched = view.SubmitForm(\"pack\");"
     }
@@ -1368,6 +1382,261 @@
       }
     ]
   },
+  "video": {
+    "class": "DZWebVideo",
+    "source": "source/DZWebView/Scripts/3_Game/DZWebVideo.c",
+    "accessor": "GetVideo",
+    "timeUnit": "milliseconds",
+    "callback": "void OnVideo(DZWebVideo player, string name)",
+    "events": [
+      "loaded",
+      "play",
+      "pause",
+      "stop",
+      "seeked",
+      "ended",
+      "waiting",
+      "canplay",
+      "error"
+    ],
+    "methods": [
+      {
+        "name": "GetOnEvent",
+        "signature": "ScriptInvoker GetOnEvent()",
+        "returnType": "ScriptInvoker",
+        "parameters": [],
+        "line": 100,
+        "clientOnly": true,
+        "description": "订阅播放器事件。签名为 `void OnVideo(DZWebVideo player, string name)`，回调由 GUI 队列分发。用 `Remove(OnVideo)` 解除订阅。",
+        "example": "player.GetOnEvent().Insert(OnVideo);"
+      },
+      {
+        "name": "Play",
+        "signature": "bool Play()",
+        "returnType": "bool",
+        "parameters": [],
+        "line": 442,
+        "clientOnly": true,
+        "description": "请求播放或继续，预加载被关闭时会开始取片。返回 true 表示已接受请求。实际开始以 play 事件或 IsPlaying 为准。失效或已报错的播放器返回 false。",
+        "example": "bool accepted = player.Play();"
+      },
+      {
+        "name": "Pause",
+        "signature": "void Pause()",
+        "returnType": "void",
+        "parameters": [],
+        "line": 464,
+        "clientOnly": true,
+        "description": "暂停并保留当前位置，同时取消尚未开始的自动播放。",
+        "example": "player.Pause();"
+      },
+      {
+        "name": "Stop",
+        "signature": "void Stop()",
+        "returnType": "void",
+        "parameters": [],
+        "line": 476,
+        "clientOnly": true,
+        "description": "停止播放并清除待执行的定位。指定了海报时重新显示海报。",
+        "example": "player.Stop();"
+      },
+      {
+        "name": "Seek",
+        "signature": "bool Seek(int milliseconds, bool preload = true)",
+        "returnType": "bool",
+        "parameters": [
+          {
+            "name": "milliseconds",
+            "type": "int"
+          },
+          {
+            "name": "preload",
+            "type": "bool",
+            "defaultExpression": "true"
+          }
+        ],
+        "line": 496,
+        "clientOnly": true,
+        "description": "按整片毫秒定位，负值返回 false，超出时长时取片尾。分段播放会直接请求目标段，并保留暂停或播放意图。preload 控制原生 SetTime 是否预取目标帧。自定义远程进度条可在拖动时预览时间，松开后调用一次 Seek。实际显示时间取决于解码帧。",
+        "example": "bool accepted = player.Seek(4000);"
+      },
+      {
+        "name": "SetLooping",
+        "signature": "void SetLooping(bool looping)",
+        "returnType": "void",
+        "parameters": [
+          {
+            "name": "looping",
+            "type": "bool"
+          }
+        ],
+        "line": 522,
+        "clientOnly": true,
+        "description": "开启或关闭整片循环，覆盖初始化时的 loop 属性。分段播放在最后一段结束后返回首段。",
+        "example": "player.SetLooping(true);"
+      },
+      {
+        "name": "IsLooping",
+        "signature": "bool IsLooping()",
+        "returnType": "bool",
+        "parameters": [],
+        "line": 529,
+        "clientOnly": true,
+        "description": "返回当前循环设置。",
+        "example": "bool looping = player.IsLooping();"
+      },
+      {
+        "name": "SetSubtitles",
+        "signature": "void SetSubtitles(bool enabled)",
+        "returnType": "void",
+        "parameters": [
+          {
+            "name": "enabled",
+            "type": "bool"
+          }
+        ],
+        "line": 531,
+        "clientOnly": true,
+        "description": "切换原生播放器的字幕开关。仅适用于引擎能够识别的配套字幕。",
+        "example": "player.SetSubtitles(false);"
+      },
+      {
+        "name": "SetFullscreen",
+        "signature": "bool SetFullscreen(bool enabled)",
+        "returnType": "bool",
+        "parameters": [
+          {
+            "name": "enabled",
+            "type": "bool"
+          }
+        ],
+        "line": 538,
+        "clientOnly": true,
+        "description": "将同一个播放器切到游戏视口，或放回 CSS 布局。控件还没创建或请求放大不可见的控件时返回 false。",
+        "example": "bool changed = player.SetFullscreen(true);"
+      },
+      {
+        "name": "IsFullscreen",
+        "signature": "bool IsFullscreen()",
+        "returnType": "bool",
+        "parameters": [],
+        "line": 546,
+        "clientOnly": true,
+        "description": "返回当前是否在游戏视口全屏显示。",
+        "example": "bool expanded = player.IsFullscreen();"
+      },
+      {
+        "name": "IsPlaying",
+        "signature": "bool IsPlaying()",
+        "returnType": "bool",
+        "parameters": [],
+        "line": 547,
+        "clientOnly": true,
+        "description": "原生 VideoWidget 正在播放且播放器可见时返回 true。隐藏、等待取片和仅请求播放时返回 false。",
+        "example": "bool playing = player.IsPlaying();"
+      },
+      {
+        "name": "IsBuffering",
+        "signature": "bool IsBuffering()",
+        "returnType": "bool",
+        "parameters": [],
+        "line": 548,
+        "clientOnly": true,
+        "description": "查询解码器是否正在缓冲，或播放是否在等待尚未就绪的目标段。首段准备阶段查 IsLoading。正常后台预取不会使该值变为 true。",
+        "example": "bool waiting = player.IsBuffering();"
+      },
+      {
+        "name": "IsLoaded",
+        "signature": "bool IsLoaded()",
+        "returnType": "bool",
+        "parameters": [],
+        "line": 549,
+        "clientOnly": true,
+        "description": "原生解码器成功打开当前视频的首个播放文件后返回 true。分段视频仍可能有未下载的片段。",
+        "example": "bool opened = player.IsLoaded();"
+      },
+      {
+        "name": "IsStreaming",
+        "signature": "bool IsStreaming()",
+        "returnType": "bool",
+        "parameters": [],
+        "line": 550,
+        "clientOnly": true,
+        "description": "当前片源已协商为按需分段播放时返回 true。本地文件、整文件传输和远程模式尚未确定时返回 false。",
+        "example": "bool segmented = player.IsStreaming();"
+      },
+      {
+        "name": "GetLastError",
+        "signature": "string GetLastError()",
+        "returnType": "string",
+        "parameters": [],
+        "line": 551,
+        "clientOnly": true,
+        "description": "返回播放器的取片、写入或解码错误。没有错误时为空字符串。HTML 解析错误从视图的 GetLastError 读取。",
+        "example": "string reason = player.GetLastError();"
+      },
+      {
+        "name": "IsLoading",
+        "signature": "bool IsLoading()",
+        "returnType": "bool",
+        "parameters": [],
+        "line": 553,
+        "clientOnly": true,
+        "description": "素材准备或原生打开期间返回 true。预加载关闭且还未请求播放或定位时返回 false。",
+        "example": "bool loading = player.IsLoading();"
+      },
+      {
+        "name": "GetDownloadProgress",
+        "signature": "float GetDownloadProgress()",
+        "returnType": "float",
+        "parameters": [],
+        "line": 558,
+        "clientOnly": true,
+        "description": "返回 0 到 1 的准备进度。整文件按已接收字节计，分段时按已缓存段数加上在传片段的进度再除以总段数，含跳转后不连续的部分。播放就绪以 loaded 为准。",
+        "example": "float progress = player.GetDownloadProgress();"
+      },
+      {
+        "name": "GetBufferedUntil",
+        "signature": "int GetBufferedUntil()",
+        "returnType": "int",
+        "parameters": [],
+        "line": 565,
+        "clientOnly": true,
+        "description": "从当前播放位置向后连续可用的片段末端，单位为整片毫秒。遇到缺段即停止，当前段未完成时返回当前位置。整文件打开后返回总时长，打开前返回 0。",
+        "example": "int aheadMs = player.GetBufferedUntil() - player.GetTime();"
+      },
+      {
+        "name": "GetTime",
+        "signature": "int GetTime()",
+        "returnType": "int",
+        "parameters": [],
+        "line": 575,
+        "clientOnly": true,
+        "description": "返回整片时间轴上的当前位置，单位毫秒。原生控件未就绪时返回待定位值或 0。",
+        "example": "int current = player.GetTime();"
+      },
+      {
+        "name": "GetDuration",
+        "signature": "int GetDuration()",
+        "returnType": "int",
+        "parameters": [],
+        "line": 596,
+        "clientOnly": true,
+        "description": "返回整片时长，单位毫秒。分段模式取得时间轴后即可读取，整文件模式在解码器加载后可读。尚未取得时返回 0。",
+        "example": "int duration = player.GetDuration();"
+      },
+      {
+        "name": "GetState",
+        "signature": "VideoState GetState()",
+        "returnType": "VideoState",
+        "parameters": [],
+        "line": 605,
+        "clientOnly": true,
+        "description": "读取整片的 VideoState 枚举值 NONE、PLAYING、PAUSED、STOPPED 或 FINISHED。尚未打开时返回 NONE。隐藏期间冻结的播放状态返回 PAUSED。跨段等待不会把整片标记为 FINISHED，可结合 IsBuffering 查询。",
+        "example": "VideoState state = player.GetState();"
+      }
+    ]
+  },
   "internalHooks": [
     {
       "name": "FinishRequest",
@@ -1383,7 +1652,7 @@
           "type": "string"
         }
       ],
-      "line": 221
+      "line": 227
     },
     {
       "name": "DragPlayerPreview",
@@ -1403,7 +1672,7 @@
           "type": "bool"
         }
       ],
-      "line": 1177,
+      "line": 1217,
       "clientOnly": true
     },
     {
@@ -1424,7 +1693,7 @@
           "type": "bool"
         }
       ],
-      "line": 1198
+      "line": 1238
     },
     {
       "name": "OnMouseEnter",
@@ -1444,7 +1713,7 @@
           "type": "int"
         }
       ],
-      "line": 1437
+      "line": 1477
     },
     {
       "name": "OnMouseLeave",
@@ -1468,7 +1737,7 @@
           "type": "int"
         }
       ],
-      "line": 1443
+      "line": 1483
     },
     {
       "name": "OnMouseButtonDown",
@@ -1492,7 +1761,7 @@
           "type": "int"
         }
       ],
-      "line": 1455
+      "line": 1495
     },
     {
       "name": "OnMouseButtonUp",
@@ -1516,7 +1785,7 @@
           "type": "int"
         }
       ],
-      "line": 1511
+      "line": 1551
     },
     {
       "name": "OnClick",
@@ -1540,7 +1809,7 @@
           "type": "int"
         }
       ],
-      "line": 1557
+      "line": 1597
     },
     {
       "name": "OnKeyDown",
@@ -1564,7 +1833,7 @@
           "type": "int"
         }
       ],
-      "line": 1682
+      "line": 1722
     },
     {
       "name": "OnMouseWheel",
@@ -1588,7 +1857,7 @@
           "type": "int"
         }
       ],
-      "line": 1712
+      "line": 1752
     },
     {
       "name": "OnFocus",
@@ -1608,7 +1877,7 @@
           "type": "int"
         }
       ],
-      "line": 1811
+      "line": 1851
     },
     {
       "name": "OnFocusLost",
@@ -1628,7 +1897,7 @@
           "type": "int"
         }
       ],
-      "line": 1827
+      "line": 1867
     },
     {
       "name": "OnChange",
@@ -1652,7 +1921,7 @@
           "type": "bool"
         }
       ],
-      "line": 1835
+      "line": 1875
     }
   ]
 }

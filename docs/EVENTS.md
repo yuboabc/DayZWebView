@@ -48,6 +48,7 @@ void OnChoose(DZWebEvent e)
 | `player-preview` | `data-interactive="true"` 且角色已显示、节点未禁用时，左键横拖更新 `data-yaw`，滚轮每单位改变 `data-zoom` 0.1。缩放到限值后继续向外滚动，可交由滚动容器处理。旋转和缩放不发送 input 或 change |
 | `dayz-map` | 默认由原生地图处理平移和滚轮缩放。用 `data-action` 或 `onclick` 注册选点动作。在同一张地图上左键按下和松开，起止位移不超过 4 个屏幕像素时发送一次 click。设 `data-interactive="false"` 后不接收鼠标选点 |
 | `canvas` | 整张画布共用一个 `data-action` 或 `onclick`。边框和内边距不触发绘图选点。命中某条线或某个点的判定由控制器根据 `e.CanvasPosition` 处理。坐标换算支持平移和缩放，未处理 CSS 旋转 |
+| `video` | `controls` 的播放、拖动和全屏由组件处理。自定义按钮用 `RegisterAction` 绑定。播放状态通过 `view.GetVideo("briefing").GetOnEvent()` 单独订阅，签名为 `void OnVideo(DZWebVideo player, string name)` |
 | `form` | 普通提交按钮或单行输入按 Enter 触发 onsubmit。输入框 Enter 会先提交待处理的 change。type=reset 按钮恢复表单，不发送 reset 事件 |
 | 程序更新 | `SetValue`、`SetChecked`、`SetOpen`、`ResetForm` 不主动发送对应编辑或切换事件。`Focus`、`Blur` 和隐藏当前正在编辑的节点可能触发焦点相关事件。`Click` 用于主动激活 |
 

@@ -62,9 +62,15 @@ m_View.SetStyleProperty("item0", "border-color", "#ffd28b");
 m_View.ScrollIntoView("item0", "center");
 ```
 
+## 视频的开销与释放
+
+视频由 DayZ 的 `VideoWidget` 解码。控制栏使用原生按钮、滑块、文本和一张小画布。调整 CSS 尺寸沿用同一播放器。隐藏页面或节点时，组件暂停正在播放的视频，重新显示时按先前的播放意图恢复。切页、删除节点或销毁视图会卸载播放器和全屏层。
+
+本地 PBO 片源首次使用时要复制到用户档案。远程视频分帧写盘，整文件模式下载完成后打开。分段模式按整片毫秒管理两个 `VideoWidget`，当前段播放时在后层准备下一段，交接时交换图层。只在分段播放时创建后层播放器。时间轴上的缓存区间按需向后扫描。列表中的多个视频建议指定海报和 `preload="none"`，用户选择后按需启动。
+
 ## 与桌面浏览器的差异
 
-- 目标是游戏内的菜单、公告、列表、图文和表单。没有 JavaScript、浏览器 DOM、任意网页导航、网页字体、视频、iframe 或第三方前端框架运行环境。
+- 目标是游戏内的菜单、公告、列表、图文和表单。没有 JavaScript、浏览器 DOM、任意网页导航、网页字体、iframe 或第三方前端框架运行环境。视频限原生播放器可解码的 MP4。
 - `<item-preview>` 与 `<player-preview>` 依赖 DayZ 客户端。浏览器只能对照布局，可用 `display: inline-block` 和明确宽高为模型留位。
 - 不支持完整 CSS 规范。没有通用 CSS 嵌套规则、@import、:has()、命名网格区域、rowspan、固定定位、横向滚动、多层背景、滤镜或任意变换矩阵。暂未实现 select、textarea 和完整 HTML5 表单校验。
 - 默认样式针对游戏 UI 设置。要与浏览器对照，建议显式设置 `* { box-sizing: border-box; margin: 0; padding: 0; }`，并写清行高、间距、控件颜色和尺寸。建议页面文件使用 UTF-8，外部 CSS 使用小写关键字。

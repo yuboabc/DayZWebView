@@ -160,6 +160,14 @@ class DZWPageCache
         return m_Saved && !Offline;
     }
 
+    string VideoRevision(string path)
+    {
+        if (!m_Manifest)
+            return "";
+
+        return m_Manifest.Revision(path);
+    }
+
     void Restore()
     {
         m_TextFiles.Clear();

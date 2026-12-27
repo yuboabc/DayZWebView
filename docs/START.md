@@ -14,6 +14,8 @@
 >
 > 需要图表、路线或仪表时，查“画布与点击坐标”和“画布接口”。用空的 `<canvas>` 配合 `GetCanvas` 返回的 `DZWebCanvas`。用 `canvas.methods` 查绘图方法，全量重绘先 `Clear()`。
 >
+> 播放短片时查“视频播放”“视频接口”和“远程视频”。使用 `<video src="videos/intro.mp4" controls></video>` 与 `GetVideo`。`video.methods` 中时间按毫秒计，`video.events` 通过 `GetOnEvent()` 订阅。远程 MP4 需要同源清单和分块服务。长视频用服务端 FFmpeg、FFprobe 按需分段，查 `IsStreaming()` 和 `GetBufferedUntil()`。
+>
 > 请交付可复制的文件树、各文件完整内容、CfgPatches 依赖、PBO 前缀、创建与清理方式，并列出 HTML ID、动作名、事件参数和绑定键的对应关系。遇到未实现的浏览器特性时说明限制并采用手册支持的替代方案。区分已知源码行为与实际运行结果。
 >
 > 我的 Mod 前缀为【填写】，现有菜单或入口为【填写】，页面需求为【填写】，数据来源与操作为【填写】。

@@ -1,6 +1,6 @@
 # DZWebView 脚本 API
 
-适用范围为核心包 `DZWebView` 的 `3_Game` 模块。入口在 `source/DZWebView/Scripts/3_Game/DZWebView.c`。本章覆盖 `DZWebView` 的 56 个业务方法、构造和析构，以及 `DZWebCanvas` 的 15 个方法。末尾另列 13 个由引擎或组件自身调度的入口。接口清单中的 `clientOnly: true` 表示该声明位于 `#ifndef SERVER` 内。
+适用范围为核心包 `DZWebView` 的 `3_Game` 模块。入口在 `source/DZWebView/Scripts/3_Game/DZWebView.c`。本章覆盖 `DZWebView` 的业务方法、构造和析构、`DZWebCanvas` 绘图方法和 `DZWebVideo` 播放方法。末尾另列由引擎或组件自身调度的入口。接口清单中的 `clientOnly: true` 表示只在客户端使用。
 
 以下每个代码块是独立用法，`view` 代表宿主保存的实例。按 ID 查找时写 `"send"`，只有 `QueryIDs` 使用 `"#send"` 这样的选择器。方法名、ID、模板名、动作名和绑定键区分大小写。数组结果先赋给局部变量再遍历。带默认值的尾部参数可以省略。
 
@@ -152,7 +152,7 @@ string tag = view.GetAttribute("send", "data-value");
 
 ### `bool SetAttribute(string id, string name, string value)`
 
-可写 class、style、title、data-*（排除 data-action）、aria-*，img 另支持 src 和 data-dayz-src。data-value 同步更新事件 Argument，写 src 会去掉覆盖源。目标、图片路径或属性不接受时返回 false。
+可写 class、style、title、data-*（排除 data-action）、aria-*。img 可改 src 和 data-dayz-src，video 可改 src。data-value 同步更新事件 Argument。视频换源会清除旧进度并保留播放器订阅，按原 autoplay 和 preload 设置准备新文件。未接受的属性或路径返回 false。
 
 ```cpp
 view.SetAttribute("send", "data-value", "east");
@@ -282,6 +282,186 @@ view.ClearMapMarkers("routeMap");
 
 ```cpp
 MapWidget terrain = view.GetMapWidget("routeMap");
+```
+
+## 视频接口
+
+### `DZWebVideo GetVideo(string id)`
+
+在 DZWebView 上按裸 ID 获取客户端播放器。页面未加载、节点不存在或标签不匹配返回 null。换页、替换节点或重建模板后重新获取并绑定事件。
+
+```cpp
+DZWebVideo player = view.GetVideo("briefing");
+```
+
+以下方法在 `DZWebVideo` 上调用。时间均为毫秒。`docs/api.json` 中的 `video.methods` 列出签名和用例，`video.events` 列出可订阅的事件。
+
+### `ScriptInvoker GetOnEvent()`
+
+订阅播放器事件。签名为 `void OnVideo(DZWebVideo player, string name)`，回调由 GUI 队列分发。用 `Remove(OnVideo)` 解除订阅。
+
+```cpp
+player.GetOnEvent().Insert(OnVideo);
+```
+
+### `bool Play()`
+
+请求播放或继续，预加载被关闭时会开始取片。返回 true 表示已接受请求。实际开始以 play 事件或 IsPlaying 为准。失效或已报错的播放器返回 false。
+
+```cpp
+bool accepted = player.Play();
+```
+
+### `void Pause()`
+
+暂停并保留当前位置，同时取消尚未开始的自动播放。
+
+```cpp
+player.Pause();
+```
+
+### `void Stop()`
+
+停止播放并清除待执行的定位。指定了海报时重新显示海报。
+
+```cpp
+player.Stop();
+```
+
+### `bool Seek(int milliseconds, bool preload = true)`
+
+按整片毫秒定位，负值返回 false，超出时长时取片尾。分段播放会直接请求目标段，并保留暂停或播放意图。preload 控制原生 SetTime 是否预取目标帧。自定义远程进度条可在拖动时预览时间，松开后调用一次 Seek。实际显示时间取决于解码帧。
+
+```cpp
+bool accepted = player.Seek(4000);
+```
+
+### `void SetLooping(bool looping)`
+
+开启或关闭整片循环，覆盖初始化时的 loop 属性。分段播放在最后一段结束后返回首段。
+
+```cpp
+player.SetLooping(true);
+```
+
+### `bool IsLooping()`
+
+返回当前循环设置。
+
+```cpp
+bool looping = player.IsLooping();
+```
+
+### `void SetSubtitles(bool enabled)`
+
+切换原生播放器的字幕开关。仅适用于引擎能够识别的配套字幕。
+
+```cpp
+player.SetSubtitles(false);
+```
+
+### `bool SetFullscreen(bool enabled)`
+
+将同一个播放器切到游戏视口，或放回 CSS 布局。控件还没创建或请求放大不可见的控件时返回 false。
+
+```cpp
+bool changed = player.SetFullscreen(true);
+```
+
+### `bool IsFullscreen()`
+
+返回当前是否在游戏视口全屏显示。
+
+```cpp
+bool expanded = player.IsFullscreen();
+```
+
+### `bool IsPlaying()`
+
+原生 VideoWidget 正在播放且播放器可见时返回 true。隐藏、等待取片和仅请求播放时返回 false。
+
+```cpp
+bool playing = player.IsPlaying();
+```
+
+### `bool IsBuffering()`
+
+查询解码器是否正在缓冲，或播放是否在等待尚未就绪的目标段。首段准备阶段查 IsLoading。正常后台预取不会使该值变为 true。
+
+```cpp
+bool waiting = player.IsBuffering();
+```
+
+### `bool IsLoaded()`
+
+原生解码器成功打开当前视频的首个播放文件后返回 true。分段视频仍可能有未下载的片段。
+
+```cpp
+bool opened = player.IsLoaded();
+```
+
+### `bool IsLoading()`
+
+素材准备或原生打开期间返回 true。预加载关闭且还未请求播放或定位时返回 false。
+
+```cpp
+bool loading = player.IsLoading();
+```
+
+### `float GetDownloadProgress()`
+
+返回 0 到 1 的准备进度。整文件按已接收字节计，分段时按已缓存段数加上在传片段的进度再除以总段数，含跳转后不连续的部分。播放就绪以 loaded 为准。
+
+```cpp
+float progress = player.GetDownloadProgress();
+```
+
+### `bool IsStreaming()`
+
+当前片源已协商为按需分段播放时返回 true。本地文件、整文件传输和远程模式尚未确定时返回 false。
+
+```cpp
+bool segmented = player.IsStreaming();
+```
+
+### `int GetBufferedUntil()`
+
+从当前播放位置向后连续可用的片段末端，单位为整片毫秒。遇到缺段即停止，当前段未完成时返回当前位置。整文件打开后返回总时长，打开前返回 0。
+
+```cpp
+int aheadMs = player.GetBufferedUntil() - player.GetTime();
+```
+
+### `string GetLastError()`
+
+返回播放器的取片、写入或解码错误。没有错误时为空字符串。HTML 解析错误从视图的 GetLastError 读取。
+
+```cpp
+string reason = player.GetLastError();
+```
+
+### `int GetTime()`
+
+返回整片时间轴上的当前位置，单位毫秒。原生控件未就绪时返回待定位值或 0。
+
+```cpp
+int current = player.GetTime();
+```
+
+### `int GetDuration()`
+
+返回整片时长，单位毫秒。分段模式取得时间轴后即可读取，整文件模式在解码器加载后可读。尚未取得时返回 0。
+
+```cpp
+int duration = player.GetDuration();
+```
+
+### `VideoState GetState()`
+
+读取整片的 VideoState 枚举值 NONE、PLAYING、PAUSED、STOPPED 或 FINISHED。尚未打开时返回 NONE。隐藏期间冻结的播放状态返回 PAUSED。跨段等待不会把整片标记为 FINISHED，可结合 IsBuffering 查询。
+
+```cpp
+VideoState state = player.GetState();
 ```
 
 ## 画布接口
@@ -636,4 +816,4 @@ override bool OnFocusLost(Widget w, int x, int y)
 override bool OnChange(Widget w, int x, int y, bool finished)
 ```
 
-`GetWebView()` 是演示菜单暴露的访问器。`DZWNode`、`DZWDocument`、`DZWStyle`、`DZWLayout`、`DZWPageRequest` 等属于实现细节。业务层使用 `DZWebView`、`DZWebCanvas` 和 `DZWebEvent`。
+`GetWebView()` 是演示菜单暴露的访问器。`DZWNode`、`DZWDocument`、`DZWStyle`、`DZWLayout`、`DZWPageRequest` 等属于实现细节。业务层使用 `DZWebView`、`DZWebCanvas`、`DZWebVideo` 和 `DZWebEvent`。

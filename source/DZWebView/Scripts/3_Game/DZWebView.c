@@ -56,6 +56,7 @@ class DZWebView extends ScriptedWidgetEventHandler
 
     void Destroy()
     {
+        DisposeVideos();
         if (g_Game && m_Viewport)
             g_Game.GetUpdateQueue(CALL_CATEGORY_GUI).Remove(CheckViewport);
 
@@ -102,6 +103,11 @@ class DZWebView extends ScriptedWidgetEventHandler
             Press(null);
         }
 
+        if (!visible && m_Page)
+        {
+            foreach (DZWNode movie : m_Page.Videos)
+                movie.VideoView.Hide();
+        }
         m_Viewport.Show(visible);
         if (visible)
             Refresh();
@@ -252,6 +258,7 @@ class DZWebView extends ScriptedWidgetEventHandler
 
     protected void Display(DZWDocument page)
     {
+        DisposeVideos();
         m_Error = "";
         StopDrag();
         m_Hover = null;
@@ -321,6 +328,13 @@ class DZWebView extends ScriptedWidgetEventHandler
     // case DayZ does not dispatch OnResize. Compare physical size on GUI ticks.
     protected void CheckViewport(float timeslice)
     {
+#ifndef SERVER
+        if (m_Page && m_Page.Videos.Count())
+        {
+            foreach (DZWNode movie : m_Page.Videos)
+                movie.VideoView.Tick(timeslice);
+        }
+#endif
         if (!m_Viewport || !m_Viewport.IsVisibleHierarchy())
             return;
         if (m_Request && m_Request.Loading)
@@ -388,6 +402,26 @@ class DZWebView extends ScriptedWidgetEventHandler
             return null;
 
         return node.CanvasView;
+    }
+
+    DZWebVideo GetVideo(string id)
+    {
+        DZWNode node = Find(id);
+        if (!node)
+            return null;
+        return node.VideoView;
+    }
+
+    // Unload before the native parent is unlinked, including fullscreen videos.
+    protected void DisposeVideos(DZWNode subtree = null)
+    {
+        if (!m_Page)
+            return;
+        foreach (DZWNode movie : m_Page.Videos)
+        {
+            if (!subtree || subtree.ContainsNode(movie))
+                movie.VideoView.Dispose();
+        }
     }
 
     protected void MatchIDs(DZWNode node, array<ref DZWRule> rules, array<string> result)
@@ -578,6 +612,11 @@ class DZWebView extends ScriptedWidgetEventHandler
             if (name == "src")
                 node.Attr.Remove("data-dayz-src");
         }
+        else if (node.VideoView && name == "src")
+        {
+            if (node.VideoView.SelectSource(m_Page.Folder, value, m_Page.Remote, node.Attr.Contains("autoplay")) != "")
+                return false;
+        }
         else if (name == "class")
         {
             value = DZWSource.Spaces(value);
@@ -612,6 +651,7 @@ class DZWebView extends ScriptedWidgetEventHandler
 
     protected void Detach(DZWNode node)
     {
+        DisposeVideos(node);
         if (node.ContainsNode(m_Drag))
             StopDrag();
         if (node.ContainsNode(m_Pressed))

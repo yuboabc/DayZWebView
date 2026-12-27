@@ -25,8 +25,13 @@ Print(string.Format("[FieldPanel] viewport %1 x %2", width, height));
 | `Malformed {{key}} binding` | 键为空或缺少结束花括号。显示空白但没报错时，检查 `SetData` 是否拼出了相同的完整键 |
 | `Expected a named action with at most one string argument` | 优先改用 data-action 和 data-value。onclick 仅接受动作名、空括号或单个字符串实参 |
 | `Page resources must be declared outside the fragment` | 把 style、template 等资源放回主页面。只替换容器的内容 |
-| `Expected a container`、`Invalid repeat count or template` | 先完成页面加载，再按裸 ID 查容器和模板。检查 count 非负，容器不能是 input、img、item-preview、player-preview、dayz-map、canvas、br、hr |
+| `Expected a container`、`Invalid repeat count or template` | 先完成页面加载，再按裸 ID 查容器和模板。检查 count 非负，容器不能是 input、img、item-preview、player-preview、dayz-map、canvas、video、br、hr |
 | `Canvas width and height must be positive integers` | HTML 属性用 `width="600" height="240"`。单位、百分比和 auto 写在 CSS 里，canvas 标签内留空 |
+| `GetVideo` 返回 null | 升级核心和 PBO，检查视频 ID 与页面加载结果。视频标签要闭合且内容为空，宽高属性写正整数。控件资源为 `gui/video.layout` 和 `gui/video-seek.layout` |
+| 视频停在封面、时长为零 | `preload="none"` 要先点播放或调用 `Play()`。查看 `player.GetLastError()`。核对 PBO 内是否有 MP4、用户档案可否写入，优先用 H.264 yuv420p 的片源 |
+| 远程页面能打开但视频无法播放 | 检查同源 `.mp4` 清单、`.mp4.dzw.json` 和完整查询参数。更新服务时包含 `dzw_video.py`。换源时在 HTML 中先声明目标视频。HTTP 409 需要重新打开页面，413 表示整文件协议超出整数范围 |
+| 大视频还要下载完才播 | 确认核心提供 `IsStreaming()`，服务进程的 PATH 能找到 FFmpeg、FFprobe，并转发 `__dzw_stream`、`__dzw_part`、`__dzw_offset`。默认自动分段要求源文件大于 2 MiB 且时长超过一段。用 `--video-mode segments` 明确启用，首包应为 Version 2 |
+| 播放到某个时间停顿或离线报缺段 | `GetBufferedUntil()` 返回连续缓存末端。检查转码耗时、服务目录写权限、网速和站点日志。未下载的片段无法离线播放。恢复网络后重新加载页面 |
 | `Invalid dayz-map attribute` | `data-center` 用空格分隔的 X Z 或 X Y Z，`data-scale` 为大于 0 且不超过 1 的小数，`data-interactive` 用 true 或 false。标签内部留空 |
 | `item-preview is only available in local documents` 或 `player-preview is only available in local documents` | 将预览放在 `LoadFile` 或 `LoadHTML` 加载的本地页。`LoadURL` 的片段和模板展开也受同样限制，远程页可使用图片 |
 | `Stylesheet links require LoadFile` | 字符串页面使用内嵌样式。LoadFile 接受本地样式表，LoadURL 接受同源样式表 |
@@ -69,6 +74,6 @@ Print(string.Format("[FieldPanel] viewport %1 x %2", width, height));
 
 ## 范围与诊断约定
 
-开发时优先选择本地可信模板，玩家输入作为文字或控件值传入。界面展示和点击不能替代服务端对物资、金钱或权限的判断。没有浏览器开发者工具、JavaScript 注入、Cookie 管理 API、任意网页导航、视频、iframe、WebGL 或任意图床原图解码接口。
+开发时优先选择本地可信模板，玩家输入作为文字或控件值传入。界面展示和点击不能替代服务端对物资、金钱或权限的判断。没有浏览器开发者工具、JavaScript 注入、Cookie 管理 API、任意网页导航、流媒体播放器、iframe、WebGL 或任意图床原图解码接口。
 
 如开发者要求进行游戏诊断，客户端分辨率统一为 **1920×1080**，用游戏内 `GetScreenSize()` 区分实际客户端尺寸和宿主控件尺寸。响应式检查仅调整宿主。使用离线任务、游戏日志、窗口内录与截图。SDK 中的 `tools/diagnostic` 服务于原演示和组件诊断，不会自动加载 FieldPanel 示例。具体已覆盖和未覆盖的项目见 SDK 根 README。

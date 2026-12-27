@@ -1,0 +1,13 @@
+SliderWidgetClass DZWVideoSeek {
+ position 0 0
+ size 1 1
+ hexactpos 1
+ vexactpos 1
+ hexactsize 1
+ vexactsize 1
+ draggable 0
+ style Default
+ "marker thickness" 0.005
+ "fill in" 0
+ "draw marker" 0
+}

@@ -1,0 +1,22 @@
+VideoWidgetClass DZWebVideoPlayer {
+ visible 1
+ ignorepointer 1
+ inheritalpha 1
+ ignoregloballv 1
+ position 0 0
+ size 1 1
+ hexactpos 1
+ vexactpos 1
+ hexactsize 1
+ vexactsize 1
+ priority 1
+ mode opaque
+ "src alpha" 0
+ "clamp mode" clamp
+ "stretch mode" stretch_w_h
+ filter 1
+ font "gui/fonts/sdf_NotoSansCJK-Light28"
+ "text color" 1 1 1 1
+ "outline size" 1
+ "outline color" 0 0 0 1
+}

@@ -124,6 +124,7 @@ if (!m_WebView.LoadFile("YuTrader/gui/pages/trader/index.html"))
 ```
 
 - 页面内 img 的路径相对 HTML，独立样式表的 `url()` 相对该 CSS 文件。页面自己的图用 `images/shop_banner_co.paa`。同一张公共图标在页面中写 `../../shared/images/icons/coin_ca.paa`，在 `gui/shared/css/components.css` 中写 `../images/icons/coin_ca.paa`。
+- 页面短片放 `gui/pages/<page>/videos/`，共享短片放 `gui/shared/videos/`，海报沿用 `images/`。本地打包保留 `.mp4` 和同名可选 `.srt`。远程视频放入站点的同一相对目录。服务提供清单和视频分块响应，分段模式只需保留源 MP4，服务端按需生成可播放的片段。播放器控制留在宿主脚本。
 - 页面只负责界面交互。状态和操作通过控制器接入真实业务层。仅将可信模板传给片段接口，外部数据用 `SetData`。常规布局和动效通过 CSS 实现。
 - 打包规则要保留嵌套目录及 `.html`、`.css`、`.layout`、`.paa` 资源，确保脚本模块包含新控制器。内置 [FieldPanel](examples/FieldPanel/) 展示了最小的实际目录和文件引用关系。
 

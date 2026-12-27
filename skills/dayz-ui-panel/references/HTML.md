@@ -26,6 +26,7 @@
 | `player-preview` | 本地页面的原生 `PlayerPreviewWidget`。行内元素，固有尺寸 180 × 320 px。默认跟随本机角色，可选拖动旋转和滚轮缩放 |
 | `dayz-map` | 本地和远程页面的原生 `MapWidget`。行内元素，固有尺寸 480 × 320 px，显示当前任务世界 |
 | `canvas` | 本地和远程页面的绘图区域。行内元素，默认逻辑尺寸 300 × 150，通过 `GetCanvas` 获取 `DZWebCanvas` |
+| `video` | 原生 MP4 播放器。标签内留空，默认尺寸 640 × 360。用 `GetVideo` 获取 `DZWebVideo` |
 | `a` | `href="#job0"` 滚到本页目标，`href="#"` 回根页面顶部。其他地址不会自动打开浏览器或请求页面。跨页用命名动作 |
 | `ul ol li` | 列表符号、序号。ol 的 start 指定起始整数，li 的 value 改变本项和后续序号。默认 ul 左留 1.5em，ol 左留 2em |
 | `table caption thead tbody tfoot tr th td` | 表格及行组。th 默认居中、粗体。单元格支持 colspan，默认垂直居中。无 rowspan。显式写出希望选择器匹配的行组 |
@@ -45,10 +46,11 @@
 | 业务标识 | `data-* aria-* title` | 一般可用 `SetAttribute` 更新，可作为选择器或 `attr()` 来源。title 和 aria-* 不会自动创建提示框或读屏行为 |
 | 动作 | `data-action data-value onclick oninput onchange onfocus onblur onsubmit ontoggle` | 名字固定。用 `RegisterAction` 更换处理器。`SetAttribute(id, "data-value", value)` 改变 e.Argument |
 | 控件 | `type name value checked readonly placeholder maxlength tabindex for open` | 通过 `SetValue`、`SetChecked`、`SetOpen` 更新当前状态。其他结构属性需要重建对应片段 |
-| 资源和导航 | `src data-dayz-src href rel as` | 可换 img 的 src 或 data-dayz-src。链接目标需要替换对应节点或改用命名动作 |
+| 资源和导航 | `src data-dayz-src href rel as` | 可换 img 的 src 或 data-dayz-src，也可换 video 的 src。链接目标需要替换对应节点或改用命名动作 |
 | 物品与角色预览 | `data-item data-player data-yaw data-zoom data-interactive` | 用 `SetItemPreview` 换物品，`SetPlayerPreview` 绑定已有玩家，单个属性用 `SetAttribute` |
 | 原生地图 | `data-center data-scale data-interactive data-action` | 用 `SetMapView` 设置视野，`AddMapMarker` 和 `ClearMapMarkers` 管理标记，点击时读取 `e.MapPosition` |
 | 画布 | `width height data-action` | 宽高属性为正整数，决定绘图坐标系。CSS 控制显示尺寸。点击时先判断 `e.HasCanvasPosition` 再用 `e.CanvasPosition` |
+| 视频 | `src poster width height controls autoplay loop preload` | 用 `src` 指向 MP4，`poster` 指向封面图片。三个布尔属性按是否存在判断。`preload="none"` 可延迟取片 |
 | 列表和表格 | `start value colspan` | 仅按对应标签的规则解释，改变结构时重建片段 |
 
 布尔属性由**是否存在**判断，`disabled="false"` 仍会禁用，`checked="0"` 仍会选中。初始关闭请省略该属性。`GetAttribute` 读不到当前输入值、当前勾选状态与计算后的 CSS。用 `GetValue`、`IsChecked`、`IsOpen` 读取交互状态。检查空值属性是否存在时，可以按 `QueryIDs("#send[disabled]")` 获得快照。
@@ -90,7 +92,7 @@ void OnChoose(DZWebEvent e)
 1. `Repeat` 仅替换模板源码中的 `$index`。第一次迭代产出 `job0`、`data-value="0"` 和 `{{job.0.state}}`。模板内每个需要重复的 ID 都要加索引。重复显示到两个容器时，两个容器中的 ID 仍须互异。
 2. `{{job.0.state}}` 使用完整字符串作为键。去掉键两端空白，不求值，不访问对象成员，不支持条件、循环和过滤器。空键及缺少 `}}` 会报错。没有绑定值时显示空串。
 3. 绑定只作用于文本。`src="{{icon}}"` 或 `class="{{state}}"` 不会插值。更新图片用 `SetAttribute`，切换状态用 `SetClass`。普通无绑定叶子用 `SetText`。不要把玩家昵称等文本拼进 HTML。
-4. `SetInnerHTML`、`AppendHTML` 需要已存在的容器，排除 input、img、item-preview、player-preview、dayz-map、canvas、br、hr。片段不能声明 head、style、link、template 或 script。先解析、检查 ID，再改旧树。替换会丢弃原子树的焦点和输入状态。需要保留时先存入控制器。
+4. `SetInnerHTML`、`AppendHTML` 需要已存在的容器，排除 input、img、item-preview、player-preview、dayz-map、canvas、video、br、hr。片段不能声明 head、style、link、template 或 script。先解析、检查 ID，再改旧树。替换会丢弃原子树的焦点和输入状态。需要保留时先存入控制器。
 5. 同一个实例换页仍保留键值。可用 `SetData(key, "")` 清空显示内容。跨玩家或会话需要隔离数据时销毁旧实例。
 
 ## 物品与角色预览
@@ -193,6 +195,59 @@ if (terrain)
 }
 #endif
 ```
+
+## 视频播放
+
+把短片放在页面目录的 `videos/`，封面放在 `images/`。本地下发时让业务 PBO 包含 MP4 和 PAA。只需显示内置播放栏时可以省去控制脚本。
+
+```html
+<section id="screen">
+  <video id="briefing" src="videos/intro.mp4" poster="images/cover_ca.paa"
+         width="1280" height="720" controls preload="none"></video>
+</section>
+```
+
+```css
+#briefing { display: block; width: 100%; height: auto; object-fit: contain; }
+```
+
+`controls` 显示播放或暂停、进度、时间和全屏控件。省略时可以用面板自己的按钮。加 `autoplay` 可在可见时自动播放，加 `loop` 启用整片循环。默认可见后准备片源，`preload="none"` 等到 `Play()`、`Seek()` 或自动播放时才取片。海报仍按图片规则加载。不要写 `autoplay="false"` 来关闭自动播放，应直接省略这个属性。
+
+远程长视频可边下边播，仍写单个 `src`。服务端按需切片时只需先取当前段。播放条的浅色部分表示连续缓冲，拖动时显示目标时间，松开后直接下载对应片段。用 `player.IsStreaming()` 查询当前模式，用 `player.GetBufferedUntil()` 读取已缓冲到的时间。服务部署及兼容模式见[远程视频](REMOTE.md#远程视频)。
+
+在 `LoadFile`、`LoadHTML` 成功后或 `GetOnURLLoaded` 的成功回调中绑定播放器。下面的 `m_WebView` 是菜单保存的视图。
+
+```cpp
+void BindBriefing()
+{
+    DZWebVideo player = m_WebView.GetVideo("briefing");
+    if (player)
+        player.GetOnEvent().Insert(OnVideo);
+}
+
+void OnVideo(DZWebVideo player, string name)
+{
+    if (name == "loaded")
+        Print("Duration in ms " + player.GetDuration().ToString());
+    if (name == "error")
+        Print(player.GetLastError());
+}
+
+void OnJump(DZWebEvent e)
+{
+    DZWebVideo player = m_WebView.GetVideo("briefing");
+    if (player && player.Seek(4000))
+        player.Play();
+}
+```
+
+把 `OnJump` 注册到自己的命名动作即可跳到第 4 秒播放。`GetOnURLLoaded` 只表示页面就绪，视频另有 `loaded` 和 `error` 事件。用 `GetVideo` 查询当前节点，换页或替换节点后重新绑定。
+
+换片可以用 `m_WebView.SetAttribute("briefing", "src", "videos/next.mp4")`。成功后沿用同一个播放器和事件订阅。若未设置自动播放，调用 `Play()` 启动。远程片源应在原 HTML 声明，清单中还需要对应的版本。
+
+- `LoadFile` 按页面目录解析相对路径，`LoadHTML` 用完整模组路径或 `$profile:`。PBO 内的视频先复制到用户档案的临时文件，释放后清理。已有的 `$profile:` 文件由宿主管理。`LoadURL` 页面从支持视频分块协议的同源服务取片，详见[远程视频](REMOTE.md#远程视频)。
+- 视频元素内容留空。只支持单个 `src`。不解析 `<source>`、`<track>`、网页播放器或 JavaScript。建议使用 H.264、yuv420p 的 MP4。DayZ 脚本接口没有单路音量和静音控制，静音展示请提供无音轨的文件。
+- 设置源视频的真实整数宽高供布局计算。省略一项时按 16∶9 补齐另一项。显示尺寸和单位写在 CSS 中。全屏指游戏视口，退出后回到页面原位置。
 
 ## 画布与点击坐标
 

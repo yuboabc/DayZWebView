@@ -180,13 +180,14 @@ class DZWStyle extends DZWTransform
             case "small":
             case "label":
             case "img":
+            case "video":
             case "item-preview":
             case "player-preview":
             case "dayz-map":
             case "canvas":
             case "br":
                 Display = "inline";
-                if (node.Tag == "img")
+                if (node.Tag == "img" || node.Tag == "video")
                     Foreground = 0xffffffff;
 
                 if (node.Tag == "small")

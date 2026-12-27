@@ -40,7 +40,7 @@ Push-Location -LiteralPath $stage
 try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $inputs = Get-ChildItem -LiteralPath "$root\source" -File -Recurse | Where-Object {
-        $_.Extension -in '.cpp', '.c', '.layout', '.html', '.css', '.xml', '.paa', '.png' -or $_.Name -eq '$PBOPREFIX$'
+        $_.Extension -in '.cpp', '.c', '.layout', '.html', '.css', '.xml', '.paa', '.png', '.mp4', '.srt' -or $_.Name -eq '$PBOPREFIX$'
     }
     if (!$SdkOnly) {
         New-Item -ItemType Directory -Path $addons, $dailyAddons -Force | Out-Null
@@ -97,14 +97,14 @@ try {
     $manual = @(Get-ChildItem -LiteralPath $docs -File -Filter '*.md') + $examples
     $media = Get-ChildItem -LiteralPath "$docs\media" -File | Where-Object { $_.Extension -in '.png','.mp4','.webp' }
     $skillFiles = Get-ChildItem -LiteralPath "$root\skills\dayz-ui-panel" -File -Recurse | Where-Object {
-        $_.Extension -in '.md','.yaml','.py','.txt','.pbo','.cpp','.c','.layout','.css','.html','.png','.jpg','.webp','.paa' -or
+        $_.Extension -in '.md','.yaml','.py','.txt','.pbo','.cpp','.c','.layout','.css','.html','.png','.jpg','.webp','.paa','.mp4','.srt' -or
         $_.Name -in '$PBOPREFIX$', 'api.json', 'actions.json'
     }
     $runtimeFiles = Get-Item -LiteralPath "$root\runtime\@DZWebView\Addons\DZWebView.pbo", "$root\runtime\@DZWebView\Addons\DZWebViewDemo.pbo", "$root\runtime\@DailyCheckIn\Addons\DailyCheckIn.pbo", "$root\runtime\@DZWebView\INSTALL.txt"
     $scripts = Get-ChildItem -LiteralPath "$root\tools" -Recurse -File | Where-Object { $_.Extension -in '.c', '.ps1', '.py' }
     $projectFiles = Get-Item -Force -LiteralPath "$root\README.md", "$root\INSTALL.txt", "$root\build.ps1", "$root\source\DailyCheckIn\README.md", "$root\.gitignore", "$root\.gitattributes", "$root\llms.txt"
     $remoteFiles = Get-ChildItem -LiteralPath "$root\tools\remote\gui" -Recurse -File | Where-Object {
-        $_.Extension -in '.html', '.css', '.png', '.paa', '.jpg', '.jpeg', '.webp' -or $_.Name -eq 'actions.json'
+        $_.Extension -in '.html', '.css', '.png', '.paa', '.jpg', '.jpeg', '.webp', '.mp4' -or $_.Name -eq 'actions.json'
     }
     $remoteSetup = Get-Item -LiteralPath "$root\tools\remote\requirements.txt", "$root\tools\remote\README.md"
     $web = [IO.Compression.ZipFile]::Open("$stage\DZWebView-Remote.zip", 'Create')

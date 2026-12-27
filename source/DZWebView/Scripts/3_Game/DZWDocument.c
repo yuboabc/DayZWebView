@@ -327,6 +327,7 @@ class DZWNode : Managed
     DayZPlayer PreviewPlayer;
     ref DZWMap MapView;
     ref DZWebCanvas CanvasView;
+    ref DZWebVideo VideoView;
     string Click;
     string Argument;
     bool Disabled;
@@ -379,8 +380,8 @@ class DZWNode : Managed
 
     bool IsButton()
     {
-        // A transparent button would intercept the map's own drag and wheel.
-        if (Tag == "dayz-map")
+        // Native controls handle their own pointer gestures.
+        if (Tag == "dayz-map" || (Tag == "video" && Attr.Contains("controls")))
             return false;
 
         if (Tag == "label")
@@ -391,7 +392,7 @@ class DZWNode : Managed
 
     bool IsMedia()
     {
-        return Tag == "img" || Tag == "item-preview" || Tag == "player-preview" || Tag == "dayz-map" || Tag == "canvas";
+        return Tag == "img" || Tag == "item-preview" || Tag == "player-preview" || Tag == "dayz-map" || Tag == "canvas" || Tag == "video";
     }
 
     bool SetImagePath(string folder, string source, DZWRemoteResources remote)
@@ -587,6 +588,7 @@ class DZWDocument
     ref array<DZWNode> Animated = new array<DZWNode>;
     ref array<DZWNode> PlayerPreviews = new array<DZWNode>;
     ref array<DZWNode> Maps = new array<DZWNode>;
+    ref array<DZWNode> Videos = new array<DZWNode>;
 
     // The host may update bindings while the document is in flight. ui.*
     // belongs to the active remote page only.
@@ -622,6 +624,8 @@ class DZWDocument
             PlayerPreviews.Insert(node);
         if (node.Tag == "dayz-map")
             Maps.Insert(node);
+        if (node.VideoView)
+            Videos.Insert(node);
 
         if (node.Tag == "form")
             node.Form = node;
@@ -676,6 +680,7 @@ class DZWDocument
             TabOrder.Clear();
             PlayerPreviews.Clear();
             Maps.Clear();
+            Videos.Clear();
             HasInputs = false;
         }
 
@@ -686,13 +691,20 @@ class DZWDocument
 
     bool Prepare(DZWNode node, map<string, string> data, string folder)
     {
-        if ((node.Tag == "canvas" || node.Tag == "dayz-map") && node.Children.Count() > 0)
+        if ((node.Tag == "canvas" || node.Tag == "dayz-map" || node.Tag == "video") && node.Children.Count() > 0)
         {
             Error = node.Tag + " cannot contain child elements or text";
             return false;
         }
 
-        if (node.Tag == "canvas")
+        if (node.Tag == "video")
+        {
+            node.VideoView = new DZWebVideo;
+            Error = node.VideoView.Configure(node, folder, Remote);
+            if (Error != "")
+                return false;
+        }
+        else if (node.Tag == "canvas")
         {
             node.ImageWidth = 300;
             node.ImageHeight = 150;

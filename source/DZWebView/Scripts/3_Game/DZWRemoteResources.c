@@ -27,6 +27,8 @@ class DZWRemoteResources
     ref array<string> Images = new array<string>;
     ref map<string, string> Files = new map<string, string>;
     ref map<string, ref DZWImageSize> Sizes = new map<string, ref DZWImageSize>;
+    ref map<string, string> VideoRevisions = new map<string, string>;
+    ref map<string, DZWVideoAsset> VideoFiles = new map<string, DZWVideoAsset>;
     ref DZWRemoteActions Rules;
     bool Sealed;
 
@@ -123,6 +125,29 @@ class DZWRemoteResources
         Files.Insert(path, cachePath);
         Images.Insert(path);
         return cachePath;
+    }
+
+    DZWVideoAsset Video(string folder, string src)
+    {
+        string path = Resolve(folder, src);
+        if (!DZWebVideo.IsMP4(path))
+            return null;
+        if (!VideoRevisions.Contains(path))
+        {
+            if (Sealed || !Cache || VideoRevisions.Count() >= 8)
+                return null;
+            string revision = Cache.VideoRevision(path);
+            if (!Cache.Offline && revision == "")
+                return null;
+            VideoRevisions.Insert(path, revision);
+        }
+        DZWVideoAsset movie = VideoFiles.Get(path);
+        if (!movie)
+        {
+            movie = new DZWVideoAsset(path, Origin, VideoRevisions.Get(path));
+            VideoFiles.Set(path, movie);
+        }
+        return movie;
     }
 
     static string TransportPath(string path)
