@@ -35,6 +35,10 @@ if (!m_WebView.LoadFile("FieldPanel/gui/pages/duty/index.html") || !m_WebView.Re
 
 **通用约定**　`QueryIDs("#ok")` 接受选择器，其他带节点 ID 的调用写 `"ok"`。模板名、ID、动作名、数据键要分别对齐。`GetElementById`、`SetHTML`、`ExecuteJavaScript`、`AddEventListener`、`AddClass`、`SetCSS` 都没有对应的同名方法。需要的操作从业务 API 章节选取。
 
+## 使用苹方或微软雅黑
+
+加载新版 `DZWebView.pbo` 和独立的 `DZFonts.pbo`。字体选择已内置在核心里。将 `font-family: "PingFang SC", "Microsoft YaHei", sans-serif;` 写入页面的 `body` 或目标选择器。子级自动继承，`initial` 恢复原字体。随技能提供的核心不含字体资源，未加载 DZFonts 时保留默认字体。详见 [CSS 字体注册](CSS.md#字体注册) 和 [DZFonts](https://steamcommunity.com/sharedfiles/filedetails/?id=3866425344)。
+
 ## 接入原生预览
 
 先确认项目加载的核心有 `SetItemPreview` 和 `SetPlayerPreview`。两者都在[随附核心](../assets/DZWebView.pbo)内。升级独立扩展时移除 `DZWebViewItemPreview.pbo` 及其同名依赖，保留 `"DZWebView"` 和已有业务依赖。手动打包时保留核心的 `gui/item.layout` 和 `gui/player.layout`。

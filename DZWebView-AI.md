@@ -27,6 +27,8 @@
 3. 初始化时注册动作，设置初始数据，加载页面。页面加载成功后才按 ID 操作控件、展开模板。普通状态变化只更新对应键、类名或值。关闭时释放强引用。宿主负责光标、输入、HUD 和菜单生命周期。
 4. 文件页面以 PBO 虚拟路径加载，保留 HTML、CSS、layout 和贴图资源。字符串页面只使用传入的 CSS、style 块或行内样式。诊断客户端统一使用 1920×1080，通过改变宿主尺寸检查小屏布局。
 
+需要苹方或微软雅黑时，在客户端和专服同时加载 [DZFonts](https://steamcommunity.com/sharedfiles/filedetails/?id=3866425344)，在页面或共享主题中设置 `body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }`。不使用该字体时只加载核心即可。字体选择已并入核心，请移除旧的 `DCR_Fonts_WebView.pbo`，将 `DCR_Fonts.pbo` 替换为 `DZFonts.pbo`。
+
 从旧版独立物品预览扩展升级时，移除 `DZWebViewItemPreview.pbo` 和调用方的 `"DZWebViewItemPreview"` 依赖，保留 `"DZWebView"` 和原有业务依赖。物品与角色预览均由核心提供。手动打包核心时保留 `gui/item.layout` 和 `gui/player.layout`。
 
 下面的最小示例可以放进现有客户端脚本模块。只需要一个已经创建的宿主 Widget。
@@ -174,7 +176,7 @@ YuTrader/
 | `Scripts/5_Mission/UI/<Panel>/` | 每个独立业务面板有对应控制器。持有视图，协调加载、事件、数据绑定、既有业务接口和页面清理。一个菜单内的多个子页面可共用宿主和菜单 ID |
 | `gui/layouts/webview.layout` | DayZ 原生宿主布局。给 WebView 提供有尺寸的 FrameWidget，按布局中的真实控件名查找 |
 | `gui/shared/css/base.css` | 盒模型、默认边距、文字基础规则 |
-| `gui/shared/css/theme.css` | 在 `:root` 上集中定义颜色、字号、圆角、间距变量，页面通过 `var()` 使用 |
+| `gui/shared/css/theme.css` | 在 `:root` 上集中定义颜色、字号、圆角、间距变量。可用 `--ui-font: "Microsoft YaHei", sans-serif` 并在 `body` 设置 `font-family: var(--ui-font)`。显示微软雅黑需加载 `DZFonts.pbo` |
 | `gui/shared/css/components.css` | 可复用的按钮、输入框、卡片、标签、列表外观和状态 |
 | `gui/shared/css/animations.css` | 可复用过渡、关键帧、入场和呼吸动效。脚本切换状态类，避免逐帧重画页面 |
 | `gui/pages/<page>/index.html` | 页面结构、模板、文本绑定和命名动作。正式页面单独保存为 UTF-8 文件，不在脚本中拼接整页或运行 JavaScript |
@@ -512,7 +514,7 @@ view.SetMapView("routeMap", Vector(7500, 0, 7600), 0.20);
 
 ### `bool AddMapMarker(string id, vector position, string label = "", int color = 0xffe34c39, string icon = "")`
 
-向指定地图追加一个标记。颜色为 ARGB，icon 为游戏资源路径，留空使用 DayZ 营地图标。中文等非 ASCII 文字使用随图标定位的中日韩字体标签。目标缺失或标签不符返回 false。标记记录在当前节点，窗口化列表重建后恢复，换页或替换节点后清空。
+向指定地图追加一个标记。颜色为 ARGB，icon 为游戏资源路径，留空使用 DayZ 营地图标。中文等非 ASCII 文字使用随图标定位的中日韩字体标签，不继承 CSS 的 `font-family`。目标缺失或标签不符返回 false。标记记录在当前节点，窗口化列表重建后恢复，换页或替换节点后清空。
 
 ```cpp
 view.AddMapMarker("routeMap", Vector(7500, 0, 7600), "营地", ARGB(255, 224, 64, 38));
@@ -832,7 +834,7 @@ canvas.DrawPolygon(points, 2, 0xff57dab8, false);
 
 ### `void DrawText(string text, float x, float y, float size, int color)`
 
-从左上角绘制单行文字，使用核心的中日韩字体。size 是逻辑字号。裁剪范围为画布内容区。
+从左上角绘制单行文字，使用核心的中日韩字体，不继承 CSS 的 `font-family`。size 是逻辑字号。裁剪范围为画布内容区。
 
 ```cpp
 canvas.DrawText("玩家在线人数", 20, 20, 18, 0xffffffff);
@@ -882,7 +884,7 @@ view.SetStyle("job0", "color: #fff; opacity: .8;");
 
 ### `bool SetStyleProperty(string id, string name, string value, bool important = false)`
 
-更新一个行内属性。末参决定 !important。传空字符串移除同名行内声明，仍可能有简写或样式表生效。保留 -- 自定义属性名大小写。找不到目标、名称无效或多条声明返回 false。
+更新一个行内属性。末参决定 !important。传空字符串移除同名行内声明，仍可能有简写或样式表生效。字体示例见 [字体注册](CSS.md#字体注册)。保留 -- 自定义属性名大小写。找不到目标、名称无效或多条声明返回 false。
 
 ```cpp
 view.SetStyleProperty("job0", "border-color", "#80e9c7", true);
@@ -1596,7 +1598,7 @@ input:checked + label { color: var(--accent); }
 - 相同优先级后写覆盖先写。先应用匹配规则，再应用行内样式，`!important` 可覆盖普通声明。自定义属性 `--name` 区分大小写并沿祖先查找，`var()` 支持嵌套回退，无法解析的值会跳过。使用 `SetStyleProperty("page", "--accent", "#f0cf8a")` 可更新一个子树的主题。
 - 默认继承多项文字样式、列表标记、visibility 和 pointer-events。部分字体声明支持显式 inherit。避免将 initial、unset、revert 或 inherit 当作所有属性通用的重置方式，需撤销行内覆盖时用 `SetStyleProperty(id, name, "")`。
 - 伪元素可以参与普通流、Flex、Grid 或绝对定位。生成文字不会解析成 HTML，不计入 GetText 和结构序号。img、item-preview、player-preview、dayz-map、canvas、video、input、br、hr 及 display 为 table、table-row、table-row-group 的节点不生成。需装饰时放到外层容器。
-- 识别 `/* 注释 */`、`@media`、`@keyframes`、`@-webkit-keyframes`，跳过 `@charset`。不使用 `@import`、`@supports`、`@font-face`、`@layer`、通用 CSS 嵌套、`:has()`、`:focus-visible`、`::placeholder` 或 `::marker`。
+- 识别 `/* 注释 */`、`@media`、`@font-face`、`@keyframes`、`@-webkit-keyframes`，跳过 `@charset`。不使用 `@import`、`@supports`、`@layer`、通用 CSS 嵌套、`:has()`、`:focus-visible`、`::placeholder` 或 `::marker`。
 
 ```css
 .panel { width: min(92vw, 880px); margin: 0 auto; padding: clamp(12px, 2vw, 28px); }
@@ -1683,7 +1685,8 @@ m_WebView.ScrollTo("jobs", 0);
 | 属性 | 用法与差异 |
 | --- | --- |
 | `color font-size line-height` | 初始白色、16px、1.35。字号和最终行高取整。normal 约为 1.35 倍。无单位行高随子元素字号变化，有单位的行高按已计算值继承 |
-| `font-weight font-style font` | normal、bold、bolder 和 600 及以上字重切换原生粗体。斜体写 italic。简写如 `font: italic 700 18px/1.5 sans-serif`，只解析字重、样式、大小和行高。统一使用原生 `sdf_NotoSansCJK-Light28`，font-family 不会加载其他字库 |
+| `font-weight font-style font` | normal、bold、bolder 和 600 及以上字重切换原生粗体。斜体写 italic。简写如 `font: italic 700 18px/1.5 sans-serif`，只解析字重、样式、大小和行高。字体名请单独写 `font-family` |
+| `font-family` | 默认 `sdf_NotoSansCJK-Light28`。支持 DZFonts 资源名、[页面字体注册](#字体注册)、继承、逗号列表和 `var()` |
 | `text-align vertical-align` | 常用 left、center、right、end。普通文本居中可用 vertical-align: middle，按钮文字与表格单元格有居中处理。容器内多个子控件的垂直对齐优先用 Flex |
 | `white-space word-break` | normal、nowrap、pre、pre-wrap、pre-line、break-spaces。`word-break: break-all` 允许词内截断。中文有标点避让。需要完全保留空白的文本优先放在 pre 中 |
 | `text-overflow line-clamp -webkit-line-clamp` | 单行省略需 nowrap、裁剪和有限宽度。多行用正整数限行，-webkit-line-clamp 同时存在时优先。把声明放在实际文本叶子上 |
@@ -1694,6 +1697,43 @@ m_WebView.ScrollTo("jobs", 0);
 .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .description { line-height: 1.5; line-clamp: 3; }
 ```
+
+### 字体注册
+
+将同名的 `.fnt` 和 `.edds` 放在已挂载的 `DZFonts/gui/fonts/` 下。核心首次使用字体时扫描这一层目录，之后按文件名直接查找。例如 `extra_ui.fnt` 和 `extra_ui.edds` 可用 `font-family: extra_ui`。通过 `DZWFonts.Available()` 取得按名称排序的文件名列表，不含扩展名和别名。更新字体包后重启客户端。
+
+| 资源名 | 可直接写入 `font-family` 或 `local()` 的名称 |
+| --- | --- |
+| `dz_pingfang` | `dz_pingfang`、`PingFang SC`、`PingFang`、`苹方`、`苹方-简`、`平方` |
+| `dz_ms_yahei` | `dz_ms_yahei`、`Microsoft YaHei`、`微软雅黑`、`YaHei`、`msyh` |
+
+以下示例为正文指定苹方，缺少资源时使用微软雅黑。别名只在当前页面中生效。每条规则依次尝试 `src` 中的来源。重名时取最后一条匹配当前 `@media` 条件且资源可用的规则。
+
+```css
+@font-face {
+  font-family: "Panel Body";
+  src: url("/DZFonts/gui/fonts/dz_pingfang.fnt"), local("Microsoft YaHei");
+}
+@font-face {
+  font-family: "Panel Title";
+  src: url("../fonts/heading.fnt");
+}
+:root { --ui-font: "Panel Body", sans-serif; }
+body, input { font-family: var(--ui-font); }
+.title { font-family: "Panel Title", var(--ui-font); font-size: 24px; }
+.system-text { font-family: initial; }
+```
+
+- `url()` 使用已挂载模组的资源路径，可省略 `.fnt`。例如 `/MyMod/gui/fonts/heading.fnt` 需要与 `heading.edds` 在同一目录。以 `/` 开头表示 PBO 根路径，`./` 和 `../` 按声明所在样式表的目录解析。无前导斜杠的路径优先尝试完整虚拟路径，再尝试相对路径。
+- `local()` 查找已加载的 DZFonts 文件名或别名。远程页面只可引用该目录已识别的资源。组件不读取 Windows 已安装的字体、磁盘绝对路径或网络字体。TTF、OTF 和 WOFF 需要事先制作为 DayZ 字体资源。
+- 原生控件在创建时确定字体。核心自带苹方和雅黑的文字与输入框布局。首次使用其他资源时，会在 `$profile:DZWebViewFonts/` 下按路径生成两份布局文件，后续控件复用它们。无法写入时继续匹配后续字体族。字形表和贴图始终留在原模组中。
+- 使用独立的 `font-family` 声明。注册只读取 `font-family` 和 `src`。粗体与斜体由控件渲染，如需单独指定某款字重的资源，可为其注册独立名称。普通文本、按钮文字、输入框、占位符和有序列表编号都可以使用。画布指令、地图标记和原生视频控件使用各自的字体。
+- 未声明时继承父级。`inherit` 和 `unset` 也继承父级，`initial` 恢复游戏原字体。字体列表从左向右匹配，跳过未知名称。`Noto Sans CJK`、`sans-serif`、`system-ui`、`serif` 和 `monospace` 都选用游戏原字体。没有匹配名称时同样回退到原字体。切换以整个元素为单位，不会逐字补齐字库缺字。
+- 运行时可以调用 `view.SetStyleProperty("title", "font-family", "PingFang SC");`。传空字符串移除行内声明，重新应用样式表和继承规则。
+
+### 微软雅黑
+
+已有 `.panel { font-family: "微软雅黑"; }` 继续生效。加载的 `DZFonts.pbo` 只提供雅黑时，可沿用上述带回退的注册方式。原生布局也可直接引用 `font "DZFonts/gui/fonts/dz_ms_yahei"`，不用加扩展名。
 
 ## 背景、贴图、边框与圆角
 
@@ -1861,7 +1901,7 @@ void PreviewLampMiddle()
 
 ## 画布的绘制顺序与开销
 
-`DZWebCanvas` 记录逻辑坐标下的图元。连续图形共享一个 `CanvasWidget`。文字使用中日韩字体的 `TextWidget`，图片使用 `ImageWidget`。例如先画折线、再画文字、最后画高亮点，会按相同顺序得到两层原生画布和一个文字控件。把能放在一起的图形连续绘制，可以减少控件数。
+`DZWebCanvas` 记录逻辑坐标下的图元。连续图形共享一个 `CanvasWidget`。画布文字使用固定中日韩字体的 `TextWidget`，不继承页面的 `font-family`，图片使用 `ImageWidget`。例如先画折线、再画文字、最后画高亮点，会按相同顺序得到两层原生画布和一个文字控件。把能放在一起的图形连续绘制，可以减少控件数。
 
 圆环、圆弧、实心圆、直线、折线和三次贝塞尔曲线默认抗锯齿。每行沿纵向取 8 个样本，横向按实际覆盖宽度计算透明度，再把同色相邻像素合成一段。一次 `DrawPolygon` 或 `DrawBezier` 内重叠的线段先合并，半透明转角只着色一次。多次独立绘制仍按调用顺序叠加。抗锯齿作用于画布图形，`DrawImage` 的清晰度取决于原图和显示尺寸。
 
@@ -1927,7 +1967,7 @@ m_View.ScrollIntoView("item0", "center");
 - `<item-preview>` 与 `<player-preview>` 依赖 DayZ 客户端。浏览器只能对照布局，可用 `display: inline-block` 和明确宽高为模型留位。
 - 不支持完整 CSS 规范。没有通用 CSS 嵌套规则、@import、:has()、命名网格区域、rowspan、固定定位、横向滚动、多层背景、滤镜或任意变换矩阵。暂未实现 select、textarea 和完整 HTML5 表单校验。
 - 默认样式针对游戏 UI 设置。要与浏览器对照，建议显式设置 `* { box-sizing: border-box; margin: 0; padding: 0; }`，并写清行高、间距、控件颜色和尺寸。建议页面文件使用 UTF-8，外部 CSS 使用小写关键字。
-- 文字使用 DayZ 的 `sdf_NotoSansCJK-Light28`，根据屏幕高度校正原生字号。字体粗细、字宽、按钮尺寸、插入光标和浏览器会有差异。非零字距为逐字定位，避免给长段落设置大范围字距。单行编辑依赖原生 EditBox。
+- 页面文本默认使用 `sdf_NotoSansCJK-Light28`。加载 `DZFonts.pbo` 后可通过 `font-family` 选择微软雅黑。测量和绘制共用同一套字体布局，切换字体会重新计算字宽、换行与省略位置。字号按屏幕高度校正。字体粗细、字宽、按钮尺寸、插入光标和浏览器会有差异。非零字距为逐字定位，避免给长段落设置大范围字距。单行编辑依赖原生 EditBox。
 - 圆角使用圆弧和透明覆盖率，半径上限为短边的一半，未实现椭圆半径。斜向渐变使用近似的像素方向。子元素溢出区域仍由原生矩形裁剪，建议给铺满容器的本地图片设置对应圆角。DayZ 的 `set:` 图集保留原生 UV，不做分条圆角。阴影和半透明子树采用近似绘制。
 - 初次加载会解析、测量和绘制。后续更改合并处理，未改变的背景会复用绘制结果。动画更新活动节点和受影响的后代，不逐帧重排兄弟元素。大图圆角会增加图片条带控件，建议限制同屏大半径图片数量。
 
@@ -1997,6 +2037,8 @@ class MyExpeditionPanel
 示例 PBO 另注册 `reloadPage` 和 `backRadio`，在 GUI 队列中处理刷新与返回。实际项目按自己的菜单入口注册这两个动作或移除对应按钮。退出时释放持有的 `ref`，或调用 `Destroy()` 后释放。远程页面可触发这个视图上已经注册的动作。建议为远程页面单独创建视图，只注册该页面需要的动作。涉及货币、物品、签到和权限时由服务器判定是否允许。
 
 ## HTML、样式和路径
+
+远程 CSS 可以直接写 `font-family: "Microsoft YaHei", sans-serif;`。字形与贴图由本地 `DZFonts.pbo` 提供，不加入远程资源清单。未加载字体包时客户端沿用游戏原字体。更新字库需同步本地 PBO，刷新页面只会更新样式。
 
 ```html
 <!doctype html>
@@ -2273,6 +2315,7 @@ Print(string.Format("[FieldPanel] viewport %1 x %2", width, height));
 | 按钮没有响应 | HTML 动作名和 RegisterAction 的字符串应完全相同。确认回调对象仍存活、没有被同名注册覆盖。检查 disabled、pointer-events、遮挡和视图显示状态。Click 返回 true 也可能是禁用节点消费了激活 |
 | 提交按钮点击后没进 onsubmit | 在 form 上注册 onsubmit，按钮写 type=submit 且移除显式 click。普通按钮加 type=button。GetFormValues 需要 input 的 name，按表单 ID 和 name 查 |
 | 选中样式和数据不一致 | `[checked]` 读初始标记，`:checked` 读当前状态。API 赋值不自动触发 change，控制器要同步更新派生数据 |
+| 微软雅黑没有生效 | 确认两端加载了同版 `DZFonts.pbo` 和新版 `DZWebView.pbo`。检查核心的 `gui/yahei/text.layout`、`input.layout` 与字体包的 `gui/fonts/dz_ms_yahei.fnt`、`.edds`。单独声明 `font-family: "Microsoft YaHei", sans-serif;`，把通用字体放在末尾。检查子级是否覆盖了继承值，画布和地图标记另用原生字体。 |
 | 中文不显示、底部被裁或省略失效 | 检查 UTF-8 和字体资源。避免写死小于文字行高、内边距、边框总和的高度。逐层核对 overflow 和可用宽度。单行省略同时需要 nowrap、裁剪和 text-overflow |
 | 圆角图片露出直角 | 父级不会把整棵子树裁成圆角。给贴边的本地 img 对应圆角，或加内边距。图集不能按本地图片那样切条 |
 | 动效不动或反复跳回开头 | 核对动画名、有效时长、选择器、目标是否能插值。只在状态改变时更新类，避免每帧重建元素。检查视口是否隐藏。重播时先移除动画名并同步刷新一次 |

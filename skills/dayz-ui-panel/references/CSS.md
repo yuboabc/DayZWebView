@@ -25,7 +25,7 @@ input:checked + label { color: var(--accent); }
 - 相同优先级后写覆盖先写。先应用匹配规则，再应用行内样式，`!important` 可覆盖普通声明。自定义属性 `--name` 区分大小写并沿祖先查找，`var()` 支持嵌套回退，无法解析的值会跳过。使用 `SetStyleProperty("page", "--accent", "#f0cf8a")` 可更新一个子树的主题。
 - 默认继承多项文字样式、列表标记、visibility 和 pointer-events。部分字体声明支持显式 inherit。避免将 initial、unset、revert 或 inherit 当作所有属性通用的重置方式，需撤销行内覆盖时用 `SetStyleProperty(id, name, "")`。
 - 伪元素可以参与普通流、Flex、Grid 或绝对定位。生成文字不会解析成 HTML，不计入 GetText 和结构序号。img、item-preview、player-preview、dayz-map、canvas、video、input、br、hr 及 display 为 table、table-row、table-row-group 的节点不生成。需装饰时放到外层容器。
-- 识别 `/* 注释 */`、`@media`、`@keyframes`、`@-webkit-keyframes`，跳过 `@charset`。不使用 `@import`、`@supports`、`@font-face`、`@layer`、通用 CSS 嵌套、`:has()`、`:focus-visible`、`::placeholder` 或 `::marker`。
+- 识别 `/* 注释 */`、`@media`、`@font-face`、`@keyframes`、`@-webkit-keyframes`，跳过 `@charset`。不使用 `@import`、`@supports`、`@layer`、通用 CSS 嵌套、`:has()`、`:focus-visible`、`::placeholder` 或 `::marker`。
 
 ```css
 .panel { width: min(92vw, 880px); margin: 0 auto; padding: clamp(12px, 2vw, 28px); }
@@ -112,7 +112,8 @@ m_WebView.ScrollTo("jobs", 0);
 | 属性 | 用法与差异 |
 | --- | --- |
 | `color font-size line-height` | 初始白色、16px、1.35。字号和最终行高取整。normal 约为 1.35 倍。无单位行高随子元素字号变化，有单位的行高按已计算值继承 |
-| `font-weight font-style font` | normal、bold、bolder 和 600 及以上字重切换原生粗体。斜体写 italic。简写如 `font: italic 700 18px/1.5 sans-serif`，只解析字重、样式、大小和行高。统一使用原生 `sdf_NotoSansCJK-Light28`，font-family 不会加载其他字库 |
+| `font-weight font-style font` | normal、bold、bolder 和 600 及以上字重切换原生粗体。斜体写 italic。简写如 `font: italic 700 18px/1.5 sans-serif`，只解析字重、样式、大小和行高。字体名请单独写 `font-family` |
+| `font-family` | 默认 `sdf_NotoSansCJK-Light28`。支持 DZFonts 资源名、[页面字体注册](#字体注册)、继承、逗号列表和 `var()` |
 | `text-align vertical-align` | 常用 left、center、right、end。普通文本居中可用 vertical-align: middle，按钮文字与表格单元格有居中处理。容器内多个子控件的垂直对齐优先用 Flex |
 | `white-space word-break` | normal、nowrap、pre、pre-wrap、pre-line、break-spaces。`word-break: break-all` 允许词内截断。中文有标点避让。需要完全保留空白的文本优先放在 pre 中 |
 | `text-overflow line-clamp -webkit-line-clamp` | 单行省略需 nowrap、裁剪和有限宽度。多行用正整数限行，-webkit-line-clamp 同时存在时优先。把声明放在实际文本叶子上 |
@@ -123,6 +124,43 @@ m_WebView.ScrollTo("jobs", 0);
 .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .description { line-height: 1.5; line-clamp: 3; }
 ```
+
+### 字体注册
+
+将同名的 `.fnt` 和 `.edds` 放在已挂载的 `DZFonts/gui/fonts/` 下。核心首次使用字体时扫描这一层目录，之后按文件名直接查找。例如 `extra_ui.fnt` 和 `extra_ui.edds` 可用 `font-family: extra_ui`。通过 `DZWFonts.Available()` 取得按名称排序的文件名列表，不含扩展名和别名。更新字体包后重启客户端。
+
+| 资源名 | 可直接写入 `font-family` 或 `local()` 的名称 |
+| --- | --- |
+| `dz_pingfang` | `dz_pingfang`、`PingFang SC`、`PingFang`、`苹方`、`苹方-简`、`平方` |
+| `dz_ms_yahei` | `dz_ms_yahei`、`Microsoft YaHei`、`微软雅黑`、`YaHei`、`msyh` |
+
+以下示例为正文指定苹方，缺少资源时使用微软雅黑。别名只在当前页面中生效。每条规则依次尝试 `src` 中的来源。重名时取最后一条匹配当前 `@media` 条件且资源可用的规则。
+
+```css
+@font-face {
+  font-family: "Panel Body";
+  src: url("/DZFonts/gui/fonts/dz_pingfang.fnt"), local("Microsoft YaHei");
+}
+@font-face {
+  font-family: "Panel Title";
+  src: url("../fonts/heading.fnt");
+}
+:root { --ui-font: "Panel Body", sans-serif; }
+body, input { font-family: var(--ui-font); }
+.title { font-family: "Panel Title", var(--ui-font); font-size: 24px; }
+.system-text { font-family: initial; }
+```
+
+- `url()` 使用已挂载模组的资源路径，可省略 `.fnt`。例如 `/MyMod/gui/fonts/heading.fnt` 需要与 `heading.edds` 在同一目录。以 `/` 开头表示 PBO 根路径，`./` 和 `../` 按声明所在样式表的目录解析。无前导斜杠的路径优先尝试完整虚拟路径，再尝试相对路径。
+- `local()` 查找已加载的 DZFonts 文件名或别名。远程页面只可引用该目录已识别的资源。组件不读取 Windows 已安装的字体、磁盘绝对路径或网络字体。TTF、OTF 和 WOFF 需要事先制作为 DayZ 字体资源。
+- 原生控件在创建时确定字体。核心自带苹方和雅黑的文字与输入框布局。首次使用其他资源时，会在 `$profile:DZWebViewFonts/` 下按路径生成两份布局文件，后续控件复用它们。无法写入时继续匹配后续字体族。字形表和贴图始终留在原模组中。
+- 使用独立的 `font-family` 声明。注册只读取 `font-family` 和 `src`。粗体与斜体由控件渲染，如需单独指定某款字重的资源，可为其注册独立名称。普通文本、按钮文字、输入框、占位符和有序列表编号都可以使用。画布指令、地图标记和原生视频控件使用各自的字体。
+- 未声明时继承父级。`inherit` 和 `unset` 也继承父级，`initial` 恢复游戏原字体。字体列表从左向右匹配，跳过未知名称。`Noto Sans CJK`、`sans-serif`、`system-ui`、`serif` 和 `monospace` 都选用游戏原字体。没有匹配名称时同样回退到原字体。切换以整个元素为单位，不会逐字补齐字库缺字。
+- 运行时可以调用 `view.SetStyleProperty("title", "font-family", "PingFang SC");`。传空字符串移除行内声明，重新应用样式表和继承规则。
+
+### 微软雅黑
+
+已有 `.panel { font-family: "微软雅黑"; }` 继续生效。加载的 `DZFonts.pbo` 只提供雅黑时，可沿用上述带回退的注册方式。原生布局也可直接引用 `font "DZFonts/gui/fonts/dz_ms_yahei"`，不用加扩展名。
 
 ## 背景、贴图、边框与圆角
 

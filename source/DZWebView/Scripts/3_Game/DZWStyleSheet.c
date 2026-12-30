@@ -8,6 +8,7 @@ class DZWStyleSheet
     protected ref array<ref DZWRule> m_Rules = new array<ref DZWRule>;
     protected ref array<DZWCompound> m_Interactive = new array<DZWCompound>;
     protected ref array<ref DZWKeyframes> m_Keyframes;
+    protected ref array<ref DZWFontFace> m_FontFaces;
 
     protected bool Fail(string message)
     {
@@ -134,6 +135,40 @@ class DZWStyleSheet
                 continue;
             }
 
+            if (head == "@font-face")
+            {
+                array<ref DZWDeclaration> descriptors = new array<ref DZWDeclaration>;
+                if (!Declarations(block, descriptors))
+                    return false;
+
+                DZWFontFace face = new DZWFontFace;
+                string sources;
+                foreach (DZWDeclaration descriptor : descriptors)
+                {
+                    if (descriptor.Name == "font-family")
+                        face.Name = DZWFonts.Name(descriptor.Raw);
+                    else if (descriptor.Name == "src")
+                        sources = descriptor.Raw;
+                }
+
+                array<string> candidates = new array<string>;
+                DZWSource.SplitCSS(sources, ",", candidates);
+                foreach (string candidate : candidates)
+                {
+                    face.Path = DZWFonts.Source(candidate, Folder, Remote != null);
+                    if (face.Path != "")
+                        break;
+                }
+                if (face.Name != "" && face.Path != "")
+                {
+                    face.Media = media;
+                    if (!m_FontFaces)
+                        m_FontFaces = new array<ref DZWFontFace>;
+                    m_FontFaces.Insert(face);
+                }
+                continue;
+            }
+
             if (head.IndexOf("@keyframes ") == 0 || head.IndexOf("@-webkit-keyframes ") == 0)
             {
                 int space = head.IndexOf(" ") + 1;
@@ -189,6 +224,37 @@ class DZWStyleSheet
         }
 
         return true;
+    }
+
+    string ResolveFont(string family, DZWUnits units)
+    {
+        array<string> names = new array<string>;
+        DZWSource.SplitCSS(family, ",", names);
+        foreach (string token : names)
+        {
+            string key = DZWFonts.Name(token);
+            if (key == "initial" || key == "noto sans cjk" || key == "sans-serif" || key == "system-ui" || key == "serif" || key == "monospace")
+                break;
+
+            string folder;
+            if (m_FontFaces)
+            {
+                for (int i = m_FontFaces.Count() - 1; i >= 0; i--)
+                {
+                    DZWFontFace face = m_FontFaces[i];
+                    if (face.Name == key && (!face.Media || face.Media.Matches(units)))
+                    {
+                        folder = DZWFonts.Folder(face.Path);
+                        if (folder != "")
+                            return folder;
+                    }
+                }
+            }
+            folder = DZWFonts.Folder(DZWFonts.Lookup(key));
+            if (folder != "")
+                return folder;
+        }
+        return "DZWebView/gui/";
     }
 
     DZWKeyframes Sequence(string name, DZWUnits units)

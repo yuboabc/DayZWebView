@@ -12,6 +12,8 @@
 *.yaml text
 $PBOPREFIX$ -text
 *.paa binary
+*.fnt binary
+*.edds binary
 *.pbo binary
 *.png binary
 *.jpg binary

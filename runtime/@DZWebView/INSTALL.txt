@@ -17,6 +17,12 @@ DZWebView  |  DayZ 1.30
   在同一台电脑的电台页面点击“远程路书”。服务监听 127.0.0.1:18647，退出服务按 Ctrl+C。
   改用 python -B serve.py --delay 2 可观察自动骨架屏。更多说明见后端包 REMOTE.md。
 
+苹方和微软雅黑（可选）
+  从 Steam 创意工坊订阅 DZFonts，地址为 https://steamcommunity.com/sharedfiles/filedetails/?id=3866425344 。联机时专服和客户端均加载同版 @DZFonts 与 @DZWebView。
+  页面 CSS 可写 body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }，局部恢复用 font-family: initial;。
+  未指定字体或未安装字体包时，页面使用游戏自带字体。无需安装 Windows 字体。
+  从旧版升级请移除 DCR_Fonts.pbo 和 DCR_Fonts_WebView.pbo，保留新核心与 DZFonts.pbo。
+
 每日签到（可选）
   专服和客户端都要加载 DZWebView.pbo 和 DailyCheckIn.pbo。核心只加载一次。
   两个文件分别位于 runtime\@DZWebView\Addons 和 runtime\@DailyCheckIn\Addons。

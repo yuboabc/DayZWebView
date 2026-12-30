@@ -2,6 +2,8 @@
 
 山野路书、北岭路线预览和每日签到共用一个只监听本机的 Python 服务。网页文件放在 `gui` 目录，游戏客户端使用 DZWebView 的 `LoadURL` 获取 HTML、CSS、交互配置、图片和视频。
 
+使用微软雅黑时在远程 CSS 中声明 `font-family: "Microsoft YaHei", sans-serif;`，游戏端加载独立的 `DZFonts.pbo`。字体无需上传到资源服务。
+
 ## 运行
 
 在有 Python 3.10 或更高版本的电脑上，进入本文件所在目录。山野路书中的 PNG、JPG 和 WebP 需要 Pillow 12 或更高版本。只使用每日签到时无需安装 Pillow，直接运行 `python -B serve.py`。

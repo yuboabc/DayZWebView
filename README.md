@@ -1,8 +1,10 @@
 # DZWebView
 
+[Steam 创意工坊 · 1.4.0](https://steamcommunity.com/sharedfiles/filedetails/?id=3861626672) · [可选字体包 DZFonts](https://steamcommunity.com/sharedfiles/filedetails/?id=3866425344) · [应用示例 DayZHandbook](https://steamcommunity.com/sharedfiles/filedetails/?id=3866425360)
+
 **DayZ 的半 WebView 实现。** 用 HTML 写菜单结构，用 CSS 控制布局与动效，用 DayZ 的 Enforce Script 处理数据和交互。
 
-[快速体验](#快速体验) · [开发文档](docs/README.md) · [让 AI 查文档](#让-ai-查文档) · [安装技能](#安装-dayz-ui-panel-技能) · [每日签到](source/DailyCheckIn/README.md) · [资源缓存](#远程资源缓存) · [构建](#从源码构建)
+[快速体验](#快速体验) · [字体注册](docs/CSS.md#字体注册) · [开发文档](docs/README.md) · [让 AI 查文档](#让-ai-查文档) · [安装技能](#安装-dayz-ui-panel-技能) · [每日签到](source/DailyCheckIn/README.md) · [资源缓存](#远程资源缓存) · [构建](#从源码构建)
 
 ![DayZ 游戏内录屏，切换山野路书、确认路线并展示远程加载骨架屏](docs/media/remote-preview.webp)
 
@@ -31,6 +33,7 @@ DZWebView 在游戏内自行解析 HTML 和 CSS，计算元素尺寸与位置，
 | 目标 | 需要的文件 | 如何打开 |
 | --- | --- | --- |
 | 给自己的 Mod 加 UI | [DZWebView.pbo](runtime/@DZWebView/Addons/DZWebView.pbo) | 在自己的菜单创建视图，核心不会注册演示按键 |
+| 使用苹方或微软雅黑 | 核心 + [DZFonts](https://steamcommunity.com/sharedfiles/filedetails/?id=3866425344) | 用 `font-family` 选择，未指定的页面保持原样 |
 | 体验四张本地页面与远程路书 | 核心 + [DZWebViewDemo.pbo](runtime/@DZWebView/Addons/DZWebViewDemo.pbo) | 游戏内按 **Home**，按 **Esc** 退出 |
 | 体验普通与高级签到 | 核心 + [DailyCheckIn.pbo](runtime/@DailyCheckIn/Addons/DailyCheckIn.pbo) | 客户端和专服都加载，连接后按 **左 Alt + J** |
 
@@ -182,6 +185,31 @@ void OnAcknowledge(DZWebEvent e)
 
 新面板的页面与私有样式放在 `gui/pages/<page>/`，共享样式和图片放在 `gui/shared/`，宿主布局放在 `gui/layouts/`，面板控制器放在 `Scripts/5_Mission/UI/<Panel>/`。详见[命名和目录规范](docs/PROJECT_STRUCTURE.md)。
 
+### 在页面中使用微软雅黑
+
+将 [DZFonts](https://steamcommunity.com/sharedfiles/filedetails/?id=3866425344) 与 `@DZWebView` 一起加载，联机时客户端与专服使用同版文件。字体选择已内置到核心，升级时移除旧的 `DCR_Fonts_WebView.pbo` 和 `DCR_Fonts.pbo`。业务面板保留 `"DZWebView"` 依赖。
+
+```css
+body { font-family: "Microsoft YaHei", sans-serif; }
+.system-text { font-family: initial; }
+```
+
+只想改标题时，把 `body` 换成 `.title`。子元素会继承字体，未加载字体包时使用原版 Noto Sans CJK。也可写 `"微软雅黑"` 或 `YaHei`。详见 [CSS 字体选择](docs/CSS.md#微软雅黑)。
+
+### 使用苹方和其他游戏字体
+
+使用含 `dz_pingfang.fnt` 和 `dz_pingfang.edds` 的 DZFonts 包即可写 `font-family: "PingFang SC", "Microsoft YaHei", sans-serif;`。加载的字体包决定可用字库。已有的单字体包也可继续使用。
+
+```css
+@font-face {
+  font-family: "Handbook Sans";
+  src: url("/DZFonts/gui/fonts/dz_pingfang.fnt");
+}
+body, input { font-family: "Handbook Sans", "Microsoft YaHei", sans-serif; }
+```
+
+核心会识别 `DZFonts/gui/fonts/` 下的同名资源对，允许直接用文件名指定字体。其他模组的本地资源可在 `src` 里填写自己的 PBO 路径或相对路径。详见 [字体注册](docs/CSS.md#字体注册)。
+
 ### 在本地页面预览物品与角色
 
 `LoadFile` 和 `LoadHTML` 加载的页面可以直接使用 `ItemPreviewWidget` 和 `PlayerPreviewWidget`。以下示例显示急救包和本机角色。按住鼠标左键横向拖动可旋转角色，滚轮可缩放。移除 `data-interactive` 即可关闭交互。
@@ -283,10 +311,10 @@ if (canvas)
 .\build.ps1 -PboConsole 'D:\DayZTools\PBOConsole.exe'
 ```
 
-完整构建的输出在 `dist/`。`DZWebView.zip` 包含核心和演示，`DailyCheckIn.zip` 包含核心和签到。两套一起用时保留一份核心。远程资源另见 `DZWebView-Remote.zip`。`DZWebView-Docs.zip` 包含手册、API 索引和 FieldPanel，`DZWebView-SDK.zip` 另附源码、工具、技能和运行文件。构建会更新仓库中的 `docs/api.json` 与 `DZWebView-AI.md`，保留 `runtime/` 下的预编译快照。
+完整构建的输出在 `dist/`。`DZWebView.zip` 包含核心和演示，`DailyCheckIn.zip` 包含核心和签到。字体资源由独立的 [DZFonts 工坊条目](https://steamcommunity.com/sharedfiles/filedetails/?id=3866425344) 提供。两套一起用时保留一份核心。远程资源另见 `DZWebView-Remote.zip`。`DZWebView-Docs.zip` 包含手册、API 索引和 FieldPanel，`DZWebView-SDK.zip` 另附源码、工具、技能和运行文件。构建会更新仓库中的 `docs/api.json` 与 `DZWebView-AI.md`，保留 `runtime/` 下的预编译快照。
 
-手动打包时分别以 [DZWebView](source/DZWebView/)、[DZWebViewDemo](source/DZWebViewDemo/) 和 [DailyCheckIn](source/DailyCheckIn/) 为根，保留同名 PBO 前缀、脚本、布局、按键和需要的页面与贴图。
+手动打包自己的字体资源时，保留 `gui/fonts` 下的 `.fnt` 和 `.edds`。核心需保留 `gui/yahei` 与 `gui/pingfang` 中用于文字和输入框的布局。其他插件分别以 [DZWebView](source/DZWebView/)、[DZWebViewDemo](source/DZWebViewDemo/) 和 [DailyCheckIn](source/DailyCheckIn/) 为根，保留同名 PBO 前缀、脚本、布局、按键和需要的页面与贴图。
 
 ## 实测范围
 
-[诊断记录与源码导航](docs/DIAGNOSTICS.md) 包含离线渲染记录，以及 DayZ 1.30 正式客户端连接本机专服的地图、画布和视频验证。1920×1080 下检查了中文地图标记、视野变化、坐标回调、抗锯齿图表、视频定位与全屏、远程增量更新及重启后的离线播放。开发者还用鼠标连续拖动地图，未发现异常。视频用控件回调和无声片源验证。物理鼠标拖动进度条、音轨、字幕、实体滚轮缩放、合并后的物品和角色预览、FieldPanel、每日签到多人专服流程、公网 HTTPS 和签名联机仍需在目标环境验证。正式联机前请按服务器要求签名。
+[诊断记录与源码导航](docs/DIAGNOSTICS.md) 包含离线渲染记录，以及 DayZ 1.30 正式客户端连接本机专服的字体、地图、画布和视频验证。1920×1080 下检查了中文地图标记、视野变化、坐标回调、抗锯齿图表、视频定位与全屏、远程增量更新及重启后的离线播放。开发者还用鼠标连续拖动地图，未发现异常。视频用控件回调和无声片源验证。物理鼠标拖动进度条、音轨、字幕、实体滚轮缩放、合并后的物品和角色预览、FieldPanel、每日签到多人专服流程、公网 HTTPS 和签名联机仍需在目标环境验证。正式联机前请按服务器要求签名。

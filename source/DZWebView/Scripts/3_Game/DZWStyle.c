@@ -28,6 +28,8 @@ class DZWStyle extends DZWTransform
     int ShadowY;
     int ShadowBlur;
     int ShadowSpread;
+    // Measurements, labels and inputs use the same native layout pair.
+    string FontFolder = "DZWebView/gui/";
     int Font = 16;
     int ExactFont;
     int LetterSpacing;
@@ -668,6 +670,15 @@ class DZWStyle extends DZWTransform
 
         if (node.Parent && !node.Parent.Parent && node.Tag == "html")
             units.RootSize = 16;
+
+        string family = Values.Get("font-family");
+        if (family == "" || family == "inherit" || family == "unset")
+        {
+            if (m_Parent)
+                FontFolder = m_Parent.FontFolder;
+        }
+        else
+            FontFolder = sheet.ResolveFont(family, units);
 
         string fontSize = Values.Get("font-size");
         if (fontSize != "inherit")

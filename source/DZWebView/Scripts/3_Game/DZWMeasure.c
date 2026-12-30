@@ -14,6 +14,7 @@ class DZWParagraph
     string Source;
     string Text;
     string Transform;
+    string FontFolder;
     int Font;
     int Spacing;
     int MaxLines;
@@ -32,7 +33,10 @@ class DZWParagraph
 
 class DZWMeasure
 {
+    protected Widget m_Viewport;
+    protected ref map<string, TextWidget> m_Probes = new map<string, TextWidget>;
     protected TextWidget m_Probe;
+    protected string m_FontFolder;
     protected int m_Font;
     protected int m_Spacing;
     protected bool m_Bold;
@@ -41,14 +45,24 @@ class DZWMeasure
 
     void DZWMeasure(Widget viewport)
     {
-        m_Probe = TextWidget.Cast(g_Game.GetWorkspace().CreateWidgets("DZWebView/gui/text.layout", viewport));
-        m_Probe.SetPos(-20000, -20000);
-        m_Probe.SetSize(16000, 256);
+        m_Viewport = viewport;
     }
 
     protected void UseFont(DZWStyle style)
     {
-        if (m_Font == style.ExactFont && m_Bold == style.Bold && m_Italic == style.Italic && m_Spacing == style.LetterSpacing)
+        if (m_FontFolder != style.FontFolder)
+        {
+            m_FontFolder = style.FontFolder;
+            m_Probe = m_Probes.Get(m_FontFolder);
+            if (!m_Probe)
+            {
+                m_Probe = TextWidget.Cast(g_Game.GetWorkspace().CreateWidgets(m_FontFolder + "text.layout", m_Viewport));
+                m_Probe.SetPos(-20000, -20000);
+                m_Probe.SetSize(16000, 256);
+                m_Probes.Set(m_FontFolder, m_Probe);
+            }
+        }
+        else if (m_Font == style.ExactFont && m_Bold == style.Bold && m_Italic == style.Italic && m_Spacing == style.LetterSpacing)
             return;
 
         m_Font = style.ExactFont;
@@ -177,7 +191,7 @@ class DZWMeasure
             node.Box.Paragraph = p;
         }
 
-        bool sameFont = p.Font == s.ExactFont && p.Bold == s.Bold && p.Italic == s.Italic && p.Spacing == s.LetterSpacing;
+        bool sameFont = p.FontFolder == s.FontFolder && p.Font == s.ExactFont && p.Bold == s.Bold && p.Italic == s.Italic && p.Spacing == s.LetterSpacing;
         bool sameWhitespace = p.PreserveBreaks == s.PreserveBreaks && p.PreserveSpaces == s.PreserveSpaces;
         if (sameFont && sameWhitespace && p.Source == node.Text && p.Transform == s.Transform)
             return p.Natural;
@@ -186,6 +200,7 @@ class DZWMeasure
         p.Text = StyledText(node);
         p.Transform = s.Transform;
         p.Spacing = s.LetterSpacing;
+        p.FontFolder = s.FontFolder;
         p.Font = s.ExactFont;
         p.Bold = s.Bold;
         p.Italic = s.Italic;

@@ -27,6 +27,8 @@
 3. 初始化时注册动作，设置初始数据，加载页面。页面加载成功后才按 ID 操作控件、展开模板。普通状态变化只更新对应键、类名或值。关闭时释放强引用。宿主负责光标、输入、HUD 和菜单生命周期。
 4. 文件页面以 PBO 虚拟路径加载，保留 HTML、CSS、layout 和贴图资源。字符串页面只使用传入的 CSS、style 块或行内样式。诊断客户端统一使用 1920×1080，通过改变宿主尺寸检查小屏布局。
 
+需要苹方或微软雅黑时，在客户端和专服同时加载 [DZFonts](https://steamcommunity.com/sharedfiles/filedetails/?id=3866425344)，在页面或共享主题中设置 `body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }`。不使用该字体时只加载核心即可。字体选择已并入核心，请移除旧的 `DCR_Fonts_WebView.pbo`，将 `DCR_Fonts.pbo` 替换为 `DZFonts.pbo`。
+
 从旧版独立物品预览扩展升级时，移除 `DZWebViewItemPreview.pbo` 和调用方的 `"DZWebViewItemPreview"` 依赖，保留 `"DZWebView"` 和原有业务依赖。物品与角色预览均由核心提供。手动打包核心时保留 `gui/item.layout` 和 `gui/player.layout`。
 
 下面的最小示例可以放进现有客户端脚本模块。只需要一个已经创建的宿主 Widget。

@@ -20,6 +20,7 @@
 - [画布与点击坐标](docs/HTML.md#画布与点击坐标) 用 `<canvas>` 和 GetCanvas 取得 DZWebCanvas。[绘图签名](docs/API.md#画布接口) 见 api.json 的 canvas.methods。全量重绘先 Clear，点击检验 e.HasCanvasPosition 后读取 e.CanvasPosition。远程图片需要预先声明。
 - [视频播放](docs/HTML.md#视频播放) 用 `<video>` 和 GetVideo 取得 DZWebVideo。[视频方法](docs/API.md#视频接口) 见 api.json 的 video.methods，时间按毫秒计。事件查 video.events。[远程视频](docs/REMOTE.md#远程视频) 需要同源清单和分块接口，服务端配合 FFmpeg 和 FFprobe 支持边下边播，查 `IsStreaming()`、`GetBufferedUntil()` 和 `--video-mode`。可复用 tools/remote/gui/pages/route-video/。
 - [事件与表单](docs/EVENTS.md) 绑定 ScriptCaller、焦点、切页和生命周期。
+- [字体注册](docs/CSS.md#字体注册) 支持苹方、微软雅黑、`font-family` 回退和 `@font-face` 的路径与名称。可选资源见 [DZFonts](https://steamcommunity.com/sharedfiles/filedetails/?id=3866425344)。
 - [CSS](docs/CSS.md) 选择器、布局、排版、滚动和属性限制。
 - [动画](docs/ANIMATION.md) 过渡、缩放、循环、关键帧和缓动。
 - [绘制](docs/RENDERING.md) 渐变、圆角、帧更新和性能。

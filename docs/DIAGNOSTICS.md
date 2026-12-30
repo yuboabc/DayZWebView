@@ -1,5 +1,27 @@
 # 实机验证与源码导航
 
+## 1.4.0 字体注册与回退
+
+使用 DayZ 1.30.164484.93 诊断客户端离线检查 CSS 字体别名、本地资源路径、输入框、未挂载字体包时的回退和旧版单字体包。苹方和旧版微软雅黑各检查 13 种语言、5 档字号和两种显示宽度，共 260 组。
+
+[DayZHandbook](https://steamcommunity.com/sharedfiles/filedetails/?id=3866425360) 的 13 套语言各含 123 篇文章。用 1920×1080 和 960×540 两种尺寸检查 3,198 个页面，核对了文本、两行描述、省略、原生物品预览和旋转。此次验证范围为离线 UI。下方的联机记录对应较早的微软雅黑版本。
+
+## 微软雅黑的本机联机验证
+
+DayZ 1.30.164484.93 的独立 ChernarusPlus 专服完成初始化并监听 UDP 2302 后，通过 DayZ_BE 启动正式客户端，连接 `127.0.0.1:2302`。专服记录到玩家进服，客户端 `GetScreenSize` 返回 1920×1080，`multiplayer=1`、`DZFonts=1`。双方从同一目录加载新版 `DZWebView.pbo` 和 `DZFonts.pbo`。
+
+临时探针通过 `LoadFile` 显示同一页面中的两种字体，并通过 `SetStyleProperty` 切换字体。下表中宽度来自这次测试的文本和字号。
+
+| 场景 | 客户端观测 |
+| --- | --- |
+| 32px 中英混排 | 同一行在默认 Noto Sans CJK 下宽 513 px，微软雅黑下宽 538 px。两次测量宽度都与实际 TextWidget 字宽相同 |
+| 继承和重置 | 父容器使用 `var(--cn)` 指向 `"Microsoft YaHei", sans-serif`，子元素继承。局部 `initial` 恢复 513 px |
+| 动态切换 | 中文名 `"微软雅黑"`、`initial`、短名 `YaHei` 依次得到 538、513、538 px。清除父级的行内覆盖后重新继承样式表中的微软雅黑 |
+| 自动换行 | 430 px 宽容器内的 24px 中文排成两行，每行宽 408 px |
+| 输入框和列表 | 输入值“已输入中文 123”在切换后保留。实机画面可见中文占位符、按钮和有序列表编号 |
+
+成功进服这一轮的双端日志未发现脚本编译错误、`SCRIPT (E)` 或虚拟机异常。该场景由脚本驱动，未覆盖手动输入法操作、卸载字体包后的启动、公网签名联机或远程字体页面。
+
 ## 大文件分段播放与整文件兼容
 
 DayZ 1.30.164484.93 正式客户端通过 DayZ_BE 连接本机 ChernarusPlus 独立专服。客户端两次进服均报告 `multiplayer=1`、1920×1080，远程资源服务单独使用 `127.0.0.1:18648`。双端使用同一个核心 PBO，SHA-256 为 `9A221E13695FE4A9BC5583FAD418E684FC759C5D5C01EA7E42717656076122B2`。测试代码放在独立模组。两次进服共通过 44 项检查，客户端和专服脚本日志没有错误。
@@ -100,6 +122,8 @@ DayZ 1.30.164484.93 正式客户端通过 DayZ_BE 启动，连接本机独立专
 ```
 
 ## 代码导航
+
+- [可选字体包](https://steamcommunity.com/sharedfiles/filedetails/?id=3866425344) · [字体注册](../source/DZWebView/Scripts/3_Game/DZWFonts.c) · [苹方布局](../source/DZWebView/gui/pingfang/) · [微软雅黑布局](../source/DZWebView/gui/yahei/)
 
 - [物品预览](../source/DZWebView/Scripts/3_Game/DZWItemPreview.c) · [物品布局](../source/DZWebView/gui/item.layout) · [角色预览](../source/DZWebView/Scripts/3_Game/DZWPlayerPreview.c) · [角色布局](../source/DZWebView/gui/player.layout)
 - [原生地图](../source/DZWebView/Scripts/3_Game/DZWMap.c) · [地图布局](../source/DZWebView/gui/map.layout)

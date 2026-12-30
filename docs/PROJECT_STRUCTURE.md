@@ -63,7 +63,7 @@ YuTrader/
 | `Scripts/5_Mission/UI/<Panel>/` | 每个独立业务面板有对应控制器。持有视图，协调加载、事件、数据绑定、既有业务接口和页面清理。一个菜单内的多个子页面可共用宿主和菜单 ID |
 | `gui/layouts/webview.layout` | DayZ 原生宿主布局。给 WebView 提供有尺寸的 FrameWidget，按布局中的真实控件名查找 |
 | `gui/shared/css/base.css` | 盒模型、默认边距、文字基础规则 |
-| `gui/shared/css/theme.css` | 在 `:root` 上集中定义颜色、字号、圆角、间距变量，页面通过 `var()` 使用 |
+| `gui/shared/css/theme.css` | 在 `:root` 上集中定义颜色、字号、圆角、间距变量。可用 `--ui-font: "Microsoft YaHei", sans-serif` 并在 `body` 设置 `font-family: var(--ui-font)`。显示微软雅黑需加载 `DZFonts.pbo` |
 | `gui/shared/css/components.css` | 可复用的按钮、输入框、卡片、标签、列表外观和状态 |
 | `gui/shared/css/animations.css` | 可复用过渡、关键帧、入场和呼吸动效。脚本切换状态类，避免逐帧重画页面 |
 | `gui/pages/<page>/index.html` | 页面结构、模板、文本绑定和命名动作。正式页面单独保存为 UTF-8 文件，不在脚本中拼接整页或运行 JavaScript |

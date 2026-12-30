@@ -262,7 +262,7 @@ view.SetMapView("routeMap", Vector(7500, 0, 7600), 0.20);
 
 ### `bool AddMapMarker(string id, vector position, string label = "", int color = 0xffe34c39, string icon = "")`
 
-向指定地图追加一个标记。颜色为 ARGB，icon 为游戏资源路径，留空使用 DayZ 营地图标。中文等非 ASCII 文字使用随图标定位的中日韩字体标签。目标缺失或标签不符返回 false。标记记录在当前节点，窗口化列表重建后恢复，换页或替换节点后清空。
+向指定地图追加一个标记。颜色为 ARGB，icon 为游戏资源路径，留空使用 DayZ 营地图标。中文等非 ASCII 文字使用随图标定位的中日韩字体标签，不继承 CSS 的 `font-family`。目标缺失或标签不符返回 false。标记记录在当前节点，窗口化列表重建后恢复，换页或替换节点后清空。
 
 ```cpp
 view.AddMapMarker("routeMap", Vector(7500, 0, 7600), "营地", ARGB(255, 224, 64, 38));
@@ -582,7 +582,7 @@ canvas.DrawPolygon(points, 2, 0xff57dab8, false);
 
 ### `void DrawText(string text, float x, float y, float size, int color)`
 
-从左上角绘制单行文字，使用核心的中日韩字体。size 是逻辑字号。裁剪范围为画布内容区。
+从左上角绘制单行文字，使用核心的中日韩字体，不继承 CSS 的 `font-family`。size 是逻辑字号。裁剪范围为画布内容区。
 
 ```cpp
 canvas.DrawText("玩家在线人数", 20, 20, 18, 0xffffffff);
@@ -632,7 +632,7 @@ view.SetStyle("job0", "color: #fff; opacity: .8;");
 
 ### `bool SetStyleProperty(string id, string name, string value, bool important = false)`
 
-更新一个行内属性。末参决定 !important。传空字符串移除同名行内声明，仍可能有简写或样式表生效。保留 -- 自定义属性名大小写。找不到目标、名称无效或多条声明返回 false。
+更新一个行内属性。末参决定 !important。传空字符串移除同名行内声明，仍可能有简写或样式表生效。字体示例见 [字体注册](CSS.md#字体注册)。保留 -- 自定义属性名大小写。找不到目标、名称无效或多条声明返回 false。
 
 ```cpp
 view.SetStyleProperty("job0", "border-color", "#80e9c7", true);

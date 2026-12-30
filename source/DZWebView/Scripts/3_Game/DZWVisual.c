@@ -74,17 +74,7 @@ class DZWVisual
             m_Mark.SetSort(1, false);
         }
         else if (node.Tag == "input")
-        {
-            Edit = EditBoxWidget.Cast(workspace.CreateWidgets("DZWebView/gui/input.layout", Frame));
-            Edit.SetUserData(node);
-            Edit.SetSort(2, false);
-            if (node.Attr.Contains("placeholder"))
-            {
-                m_Hint = TextWidget.Cast(workspace.CreateWidgets("DZWebView/gui/text.layout", Frame));
-                m_Hint.SetText(node.Attr.Get("placeholder"), false);
-                m_Hint.SetSort(3, false);
-            }
-        }
+            CreateInput(node);
         else if (node.Tag == "img")
             m_Image = new DZWImage(Frame, 1);
         else if (node.CanvasView)
@@ -97,12 +87,26 @@ class DZWVisual
 #endif
     }
 
+    protected void CreateInput(DZWNode node)
+    {
+        WorkspaceWidget workspace = g_Game.GetWorkspace();
+        Edit = EditBoxWidget.Cast(workspace.CreateWidgets(node.Style.FontFolder + "input.layout", Frame));
+        Edit.SetUserData(node);
+        Edit.SetSort(2, false);
+        if (node.Attr.Contains("placeholder"))
+        {
+            m_Hint = TextWidget.Cast(workspace.CreateWidgets(node.Style.FontFolder + "text.layout", Frame));
+            m_Hint.SetText(node.Attr.Get("placeholder"), false);
+            m_Hint.SetSort(3, false);
+        }
+    }
+
     protected void TextRun(DZWStyle s, int index, string text, float x, float y, float width)
     {
         TextWidget label;
         if (index == m_Labels.Count())
         {
-            label = TextWidget.Cast(g_Game.GetWorkspace().CreateWidgets("DZWebView/gui/text.layout", Frame));
+            label = TextWidget.Cast(g_Game.GetWorkspace().CreateWidgets(s.FontFolder + "text.layout", Frame));
             label.SetSort(1, false);
             m_Labels.Insert(label);
         }
@@ -404,6 +408,36 @@ class DZWVisual
         if (!force && !b.PaintDirty && m_Style == s && m_W == b.W && m_H == b.H && m_ContentH == b.ContentH && m_Scroll == b.ScrollY && m_Text == node.Text && m_Value == node.Value)
             return;
 
+        // DayZ binds the font when creating a widget. Keep the frame and
+        // its other children when a CSS change selects a different family.
+        bool restoreFocus = false;
+        if (m_Style && m_Style.FontFolder != s.FontFolder)
+        {
+            if (m_Labels)
+            {
+                foreach (TextWidget oldLabel : m_Labels)
+                    oldLabel.Unlink();
+
+                m_Labels.Clear();
+            }
+
+            if (m_ListMarker)
+            {
+                m_ListMarker.Unlink();
+                m_ListMarker = null;
+            }
+
+            if (Edit)
+            {
+                restoreFocus = GetFocus() == Edit;
+                Edit.Unlink();
+                if (m_Hint)
+                    m_Hint.Unlink();
+
+                CreateInput(node);
+            }
+        }
+
         b.PaintDirty = false;
         m_Style = s;
         m_W = b.W;
@@ -555,6 +589,9 @@ class DZWVisual
             if (Edit.GetText() != node.Value)
                 Edit.SetText(node.Value);
 
+            if (restoreFocus)
+                SetFocus(Edit);
+
             if (m_Hint)
             {
                 m_Hint.SetPos(Math.Round(b.PL * sx), Math.Round(b.PT * sy), false);
@@ -593,7 +630,7 @@ class DZWVisual
             if (marker && number)
             {
                 if (!m_ListMarker)
-                    m_ListMarker = TextWidget.Cast(g_Game.GetWorkspace().CreateWidgets("DZWebView/gui/text.layout", Frame));
+                    m_ListMarker = TextWidget.Cast(g_Game.GetWorkspace().CreateWidgets(s.FontFolder + "text.layout", Frame));
 
                 m_ListMarker.SetTextExactSize(Math.Max(1, Math.Round(s.Font * s.Units.TextScale * zoom)));
                 m_ListMarker.SetColor(m_Pose.Tint(m_Pose.Foreground));

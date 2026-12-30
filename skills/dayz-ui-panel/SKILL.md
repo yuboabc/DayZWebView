@@ -39,6 +39,7 @@ description: 在 DayZ Mod 中新建、改造、接入或修复游戏内 UI 面�
 | 远程 HTML、CSS、图片、加载动效和交互配置 | 先读 [远程页面和动作协议](references/REMOTE.md)。参考 [本机后端模板](assets/Remote/)、[页面](assets/Remote/gui/pages/expedition/index.html) 和 [actions.json](assets/Remote/gui/pages/expedition/actions.json)。`LoadURL` 自动显示骨架屏，图片需要同源 `.dzw.json` 响应，配置只控制 UI，业务由已注册的宿主动作处理 |
 | 跨重启缓存、更新和离线恢复 | 确认核心包含 `DZWPageCache`，站点支持[版本清单](references/REMOTE.md#持久缓存和按文件更新)。保持入口 URL 稳定，重新 `LoadURL` 检查更新。`Refresh` 仅重绘。只缓存公开资源，业务数据由宿主重新同步 |
 | 点击、表单、焦点、切页 | [事件与表单](references/EVENTS.md)。用 `data-action`、`RegisterAction` 和 `ScriptCaller.Create` 绑定 `void Handler(DZWebEvent e)`。动作参数取 `e.Argument`，输入取 `e.Value`，勾选取 `e.Checked` |
+| 苹方、微软雅黑、字体注册和回退 | [字体注册](references/CSS.md#字体注册)。使用 `font-family: "PingFang SC", "Microsoft YaHei", sans-serif;`，另加载 `DZFonts.pbo`。内置核心支持选择字体，字体资源需单独安装。 |
 | 视觉、响应式、中文裁剪 | [CSS 支持表](references/CSS.md)。按宿主视口安排 Flex/Grid、滚动、字号和行高。圆角背景不会自动把所有子控件裁成圆角 |
 | 缩放、呼吸灯、过渡、关键帧 | [动画与变换](references/ANIMATION.md)。先确认属性可插值，优先用 CSS 驱动并由脚本切类。避免逐帧重建页面 |
 | 解析失败、显示异常、点击无效 | [排错表](references/TROUBLESHOOTING.md)。区分脚本编译、文件读取、标记解析、布局和事件问题。加载失败时及时读取 `GetLastError()` |

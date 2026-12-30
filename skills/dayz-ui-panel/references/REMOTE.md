@@ -65,6 +65,8 @@ class MyExpeditionPanel
 
 ## HTML、样式和路径
 
+远程 CSS 可以直接写 `font-family: "Microsoft YaHei", sans-serif;`。字形与贴图由本地 `DZFonts.pbo` 提供，不加入远程资源清单。未加载字体包时客户端沿用游戏原字体。更新字库需同步本地 PBO，刷新页面只会更新样式。
+
 ```html
 <!doctype html>
 <html lang="zh-CN">

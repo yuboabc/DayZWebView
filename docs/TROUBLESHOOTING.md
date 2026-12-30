@@ -67,6 +67,7 @@ Print(string.Format("[FieldPanel] viewport %1 x %2", width, height));
 | 按钮没有响应 | HTML 动作名和 RegisterAction 的字符串应完全相同。确认回调对象仍存活、没有被同名注册覆盖。检查 disabled、pointer-events、遮挡和视图显示状态。Click 返回 true 也可能是禁用节点消费了激活 |
 | 提交按钮点击后没进 onsubmit | 在 form 上注册 onsubmit，按钮写 type=submit 且移除显式 click。普通按钮加 type=button。GetFormValues 需要 input 的 name，按表单 ID 和 name 查 |
 | 选中样式和数据不一致 | `[checked]` 读初始标记，`:checked` 读当前状态。API 赋值不自动触发 change，控制器要同步更新派生数据 |
+| 微软雅黑没有生效 | 确认两端加载了同版 `DZFonts.pbo` 和新版 `DZWebView.pbo`。检查核心的 `gui/yahei/text.layout`、`input.layout` 与字体包的 `gui/fonts/dz_ms_yahei.fnt`、`.edds`。单独声明 `font-family: "Microsoft YaHei", sans-serif;`，把通用字体放在末尾。检查子级是否覆盖了继承值，画布和地图标记另用原生字体。 |
 | 中文不显示、底部被裁或省略失效 | 检查 UTF-8 和字体资源。避免写死小于文字行高、内边距、边框总和的高度。逐层核对 overflow 和可用宽度。单行省略同时需要 nowrap、裁剪和 text-overflow |
 | 圆角图片露出直角 | 父级不会把整棵子树裁成圆角。给贴边的本地 img 对应圆角，或加内边距。图集不能按本地图片那样切条 |
 | 动效不动或反复跳回开头 | 核对动画名、有效时长、选择器、目标是否能插值。只在状态改变时更新类，避免每帧重建元素。检查视口是否隐藏。重播时先移除动画名并同步刷新一次 |
