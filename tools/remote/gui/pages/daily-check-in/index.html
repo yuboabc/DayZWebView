@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../../shared/css/daily-check-in/animations.css">
   <link rel="stylesheet" href="style.css">
   <link rel="dz-actions" href="actions.json">
-  <!-- The calendar sets these sources after Repeat. Preload both reward tiers. -->
+  
   <link rel="preload" as="image" href="images/bandage_ca.paa">
   <link rel="preload" as="image" href="images/tuna_ca.paa">
   <link rel="preload" as="image" href="images/cola_ca.paa">
@@ -43,15 +43,12 @@
         <p>{{ui.subtitle}}</p>
       </div>
       <div class="tools">
-        <button class="utility" id="rules-toggle" type="button" data-action="toggleRules">签到规则</button>
+        <button class="utility" id="rules-toggle" type="button" data-action="openRules" aria-haspopup="dialog" aria-controls="rules">签到规则</button>
         <button class="utility" id="refresh" type="button" data-action="refreshCalendar">刷新</button>
         <button class="utility" id="close" type="button" data-action="closePanel">关闭  ESC</button>
       </div>
     </header>
 
-    <section class="rules" id="rules" hidden>
-      <p>{{ui.rules}}</p>
-    </section>
     <section class="waiting" id="waiting" hidden>
       <h2>补给日历</h2>
       <p>{{loading.message}}</p>
@@ -135,5 +132,17 @@
       </footer>
     </div>
   </main>
+
+  <div class="rules-overlay" id="rules" hidden>
+    <button class="rules-shade" type="button" data-action="closeRules" tabindex="-1" aria-label="关闭签到规则"></button>
+    <section class="rules-dialog" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+      <div class="rules-heading">
+        <h2 id="rules-title">签到规则</h2>
+        <button class="rules-close" id="rules-close" type="button" data-action="closeRules" aria-label="关闭签到规则">×</button>
+      </div>
+      <p>{{ui.rules}}</p>
+      <button class="claim" id="rules-confirm" type="button" data-action="closeRules">知道了</button>
+    </section>
+  </div>
 </body>
 </html>

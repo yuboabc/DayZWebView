@@ -182,13 +182,16 @@ class DZWFonts
         if (!FileExist(folder))
             MakeDirectory(folder);
 
+        // The Chinese UI forces Noto on plain TextWidget. The PingFang template
+        // uses MultilineTextWidget with wrapping disabled so our line breaks
+        // and the requested font survive both measurement and drawing.
         array<string> layouts = {"text.layout", "input.layout"};
         foreach (string file : layouts)
         {
             string content;
-            if (!DZWSource.Read("DZWebView/gui/" + file, content))
+            if (!DZWSource.Read("DZWebView/gui/pingfang/" + file, content))
                 return "";
-            content.Replace("gui/fonts/sdf_NotoSansCJK-Light28", path);
+            content.Replace("DZFonts/gui/fonts/dz_pingfang", path);
             FileHandle writer = OpenFile(folder + file, FileMode.WRITE);
             if (!writer)
             {

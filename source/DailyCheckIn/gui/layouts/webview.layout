@@ -19,27 +19,9 @@ FrameWidgetClass DCIRoot {
    vexactsize 0
    style rover_sim_colorable
   }
-  TextWidgetClass DCISync {
-   ignorepointer 1
-   position 0 0
-   size 1 1
-   hexactpos 0
-   vexactpos 0
-   hexactsize 0
-   vexactsize 0
-   color 0.76 0.92 0.85 1
-   font "gui/fonts/sdf_NotoSansCJK-Light28"
-   "exact text" 1
-   "exact text size" 20
-   "text halign" center
-   "text valign" center
-   text "正在同步签到记录…"
-  }
   FrameWidgetClass DCIHost {
    position 0 0
-   size 0.96 0.94
-   halign center_ref
-   valign center_ref
+   size 1 1
    hexactpos 0
    vexactpos 0
    hexactsize 0

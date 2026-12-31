@@ -1,7 +1,7 @@
 {
   "version": 1,
   "data": {
-    "ui.title": "每日签到",
+    "ui.title": "每日签到面板",
     "ui.subtitle": "每日零点刷新  ·  按服务器时间结算",
     "ui.normal": "普通签到",
     "ui.premium": "高级签到",
@@ -9,17 +9,22 @@
   },
   "actions": [
     {
-      "name": "toggleRules",
+      "name": "openRules",
       "steps": [
-        { "op": "visible", "id": "rules", "value": "toggle" },
-        { "op": "class", "id": "rules-toggle", "key": "selected", "value": "toggle" }
+        { "op": "class", "id": "calendar", "key": "rules-open", "value": "true" },
+        { "op": "visible", "id": "rules", "value": "true" }
+      ]
+    },
+    {
+      "name": "closeRules",
+      "steps": [
+        { "op": "visible", "id": "rules", "value": "false" },
+        { "op": "class", "id": "calendar", "key": "rules-open", "value": "false" }
       ]
     },
     {
       "name": "selectTier",
       "steps": [
-        { "op": "visible", "id": "rules", "value": "false" },
-        { "op": "class", "id": "rules-toggle", "key": "selected", "value": "false" },
         { "op": "emit", "key": "changeTier" }
       ]
     },

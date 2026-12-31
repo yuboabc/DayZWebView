@@ -14,13 +14,16 @@ $mod = Join-Path $dist '@DZWebView'
 $addons = Join-Path $mod 'Addons'
 $daily = Join-Path $dist '@DailyCheckIn'
 $dailyAddons = Join-Path $daily 'Addons'
-$packages = @('DZWebView', 'DZWebViewDemo', 'DailyCheckIn')
+$fonts = Join-Path $dist '@DZFonts'
+$fontAddons = Join-Path $fonts 'Addons'
+$packages = @('DZWebView', 'DZWebViewDemo', 'DailyCheckIn', 'DZFonts')
 $deliverables = @('DZWebView-Remote.zip', 'DZWebView-SDK.zip', 'DZWebView-Docs.zip', 'DZWebView-AI.md')
 $outputPaths = @($root, $workspace, $docs, "$docs\api.json", "$root\DZWebView-AI.md", $dist)
 if (!$SdkOnly) {
     $console = Get-Item -LiteralPath $PboConsole
     $library = Get-Item -LiteralPath (Join-Path $console.DirectoryName 'PBOLib.DLL')
-    $deliverables += @('DZWebView.zip', 'DailyCheckIn.zip')
+    $deliverables += @('DZWebView.zip', 'DailyCheckIn.zip', 'DZFonts.zip')
+    $outputPaths += @($fonts, $fontAddons, "$fontAddons\DZFonts.pbo")
     $outputPaths += @($daily, $dailyAddons, "$dailyAddons\DailyCheckIn.pbo")
     $outputPaths += @($mod, $addons, "$mod\INSTALL.txt", "$addons\DZWebView.pbo", "$addons\DZWebViewDemo.pbo")
 }
@@ -40,10 +43,10 @@ Push-Location -LiteralPath $stage
 try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $inputs = Get-ChildItem -LiteralPath "$root\source" -File -Recurse | Where-Object {
-        $_.Extension -in '.cpp', '.c', '.layout', '.html', '.css', '.xml', '.paa', '.png', '.mp4', '.srt' -or $_.Name -eq '$PBOPREFIX$'
+        $_.Extension -in '.cpp', '.c', '.layout', '.html', '.css', '.xml', '.paa', '.fnt', '.edds', '.png', '.mp4', '.srt' -or $_.Name -eq '$PBOPREFIX$'
     }
     if (!$SdkOnly) {
-        New-Item -ItemType Directory -Path $addons, $dailyAddons -Force | Out-Null
+        New-Item -ItemType Directory -Path $addons, $dailyAddons, $fontAddons -Force | Out-Null
         Copy-Item -LiteralPath $console.FullName, $library.FullName -Destination $stage
         foreach ($file in $inputs) {
             if ($file.Extension -eq '.png') { continue }
@@ -61,10 +64,11 @@ try {
             if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath "$stage\$name.pbo")) { throw "Pack failed for $name" }
         }
 
-        # Both runtime ZIPs stand alone. The two Addons folders on disk share a single core.
-        foreach ($bundle in 'DZWebView','DailyCheckIn') {
+        # The optional font is distributed separately from both UI bundles.
+        foreach ($bundle in 'DZWebView','DailyCheckIn','DZFonts') {
             $files = @('DZWebView', 'DZWebViewDemo')
             if ($bundle -eq 'DailyCheckIn') { $files = @('DZWebView','DailyCheckIn') }
+            if ($bundle -eq 'DZFonts') { $files = @('DZFonts') }
             $runtime = [IO.Compression.ZipFile]::Open("$stage\$bundle.zip", 'Create')
             try {
                 foreach ($name in $files) {
@@ -123,6 +127,11 @@ try {
         }
         $zip = [IO.Compression.ZipFile]::Open("$stage\DZWebView-$kind.zip", 'Create')
         try {
+            if ($kind -eq 'SDK') {
+                $fontPbo = "$root\runtime\@DZFonts\Addons\DZFonts.pbo"
+                if (!$SdkOnly) { $fontPbo = "$stage\DZFonts.pbo" }
+                [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $fontPbo, 'dz-webview/runtime/@DZFonts/Addons/DZFonts.pbo') | Out-Null
+            }
             foreach ($file in $files) {
                 $relative = $file.FullName.Substring($root.Length + 1).Replace('\', '/')
                 # The small Docs archive describes SDK paths without linking to missing files.
@@ -147,6 +156,7 @@ try {
     if (!$SdkOnly) {
         foreach ($name in $packages) {
             $destination = $addons
+            if ($name -eq 'DZFonts') { $destination = $fontAddons }
             if ($name -eq 'DailyCheckIn') { $destination = $dailyAddons }
             Copy-Item -LiteralPath "$stage\$name.pbo" -Destination $destination -Force
         }

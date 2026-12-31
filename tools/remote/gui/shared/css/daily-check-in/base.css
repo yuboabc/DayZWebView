@@ -1,6 +1,8 @@
+/* Full-window host. Match the local loading page at 100 design pixels per rem. */
+html { font-size: min(calc(100vw / 19.2), calc(100vh / 10.8)); }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { color: var(--text); font-size: 16px; line-height: 1.4; }
+body { color: var(--text); font-size: 0.16rem; line-height: 1.4; }
 h1, h2, h3, strong { font-weight: 700; }
-h2 { font-size: 23px; }
-button { font-size: 16px; text-align: center; color: var(--text); background: transparent; border: 0; }
+h2 { font-size: 0.23rem; }
+button { font-size: 0.16rem; text-align: center; color: var(--text); background: transparent; border: 0; }
 img { display: block; color: white; object-fit: contain; pointer-events: none; }

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>每日签到</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <template id="loading-day">
+    <div class="block" id="placeholder-$index"></div>
+  </template>
+  <main>
+    <header>
+      <div class="block title"></div>
+      <div class="block subtitle"></div>
+    </header>
+    <div class="columns">
+      <section>
+        <div class="bar">
+          <div class="block month"></div>
+          <div class="block tabs"></div>
+        </div>
+        <div class="weekdays">
+          <span>一</span><span>二</span><span>三</span><span>四</span>
+          <span>五</span><span>六</span><span>日</span>
+        </div>
+        <div class="days" id="loading-days">
+          <div class="block pending"></div>
+        </div>
+      </section>
+      <aside>
+        <div class="block date"></div>
+        <div class="block reward"></div>
+        <div class="block reward"></div>
+        <div class="block progress"></div>
+      </aside>
+    </div>
+    <footer>{{loading.message}}</footer>
+  </main>
+</body>
+</html>

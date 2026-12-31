@@ -1,4 +1,4 @@
-TextWidgetClass DZWebText {
+MultilineTextWidgetClass DZWebText {
  ignorepointer 1
  position 0 0
  size 1 1
@@ -10,6 +10,8 @@ TextWidgetClass DZWebText {
  font "DZFonts/gui/fonts/dz_pingfang"
  "exact text" 1
  "exact text size" 16
+ wrap 0
+ "condense whitespace" 0
  "text halign" left
  "text valign" center
 }

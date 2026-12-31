@@ -1,0 +1,54 @@
+/* Match the remote calendar's full-window scale and grid footprint. */
+html { font-size: min(calc(100vw / 19.2), calc(100vh / 10.8)); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9eb2b2;
+  font-size: 0.15rem;
+  line-height: 1.4;
+}
+main {
+  flex: none;
+  width: 12.5rem;
+  background: #121d20;
+  border: 0.01rem solid #45585a;
+  border-radius: 0.12rem;
+}
+header {
+  height: 1.46rem;
+  padding: 0.42rem 0.3rem 0;
+  background: #203439;
+  border-radius: 0.11rem 0.11rem 0 0;
+}
+.block { background: #294144; border-radius: 0.06rem; animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse {
+  0%, 100% { background-color: #23383c; }
+  50% { background-color: #365457; }
+}
+.title { width: 1.7rem; height: 0.36rem; }
+.subtitle { width: 2.4rem; height: 0.14rem; margin-top: 0.18rem; }
+.columns { display: grid; grid-template-columns: 1fr 3.64rem; }
+section, aside { padding: 0.24rem; }
+.bar { height: 0.42rem; display: flex; align-items: center; justify-content: space-between; }
+.month, .date { width: 1.65rem; height: 0.24rem; }
+.tabs { width: 1.88rem; height: 0.42rem; }
+.weekdays, .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.08rem; }
+.weekdays { margin: 0.15rem 0 0.1rem; text-align: center; }
+.weekdays span { display: block; }
+.days { height: 5.02rem; grid-auto-rows: 1fr; }
+.days > .block { width: 100%; height: 100%; }
+.days .pending { grid-column: span 7; }
+.days .blank { visibility: hidden; }
+aside { background: #162326; border-left: 0.01rem solid #304347; }
+.date { margin: 0.09rem 0 0.25rem; }
+.reward { height: 1.58rem; margin-bottom: 0.14rem; border-radius: 0.1rem; }
+.progress { height: 0.7rem; margin-top: 0.5rem; }
+footer {
+  padding: 0.15rem 0.24rem;
+  border-top: 0.01rem solid #304347;
+  color: #cbdad7;
+  font-size: 0.17rem;
+}

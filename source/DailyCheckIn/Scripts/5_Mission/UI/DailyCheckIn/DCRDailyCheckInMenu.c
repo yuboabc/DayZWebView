@@ -55,9 +55,6 @@ class DCRDailyCheckInMenu extends UIScriptedMenu
         m_Pending = true;
         m_ReloadPage = reloadPage;
         m_RequestStart = g_Game.GetTime();
-        // The first read runs before a document exists. Retry has a local button.
-        if (m_PageReady || reloadPage)
-            m_WebView.SetDisabled("refresh", true);
         string prompt = "正在同步签到记录…";
         if (action != DCRCheckInAction.READ)
             prompt = "正在领取奖励…";
@@ -65,9 +62,15 @@ class DCRDailyCheckInMenu extends UIScriptedMenu
         m_WebView.SetData("loading.message", prompt);
         if (m_PageReady)
         {
+            m_WebView.SetDisabled("refresh", true);
             m_WebView.SetDisabled("claim-normal", true);
             m_WebView.SetDisabled("claim-premium", true);
             Notice(prompt);
+        }
+        else
+        {
+            // Keep the same panel on screen for both the RPC and the asset download.
+            m_WebView.LoadFile("DailyCheckIn/gui/pages/loading/index.html");
         }
         m_Player.DCIRequest(action, dateKey);
     }
@@ -200,6 +203,7 @@ class DCRDailyCheckInMenu extends UIScriptedMenu
             m_Selected = response.Today;
 
         m_State = response;
+        m_First = DCRCheckInCalendar.FirstColumn(m_State.Year, m_State.Month);
         // Count from receipt so the texture download consumes part of the countdown.
         m_ResetAt = g_Game.GetTime() + response.SecondsToReset * 1000;
         m_DisplayedSeconds = -1;
@@ -208,6 +212,18 @@ class DCRDailyCheckInMenu extends UIScriptedMenu
             m_WebView.SetData("loading.message", "正在加载签到页面…");
             if (m_PageReady)
                 Notice("正在更新签到页面…");
+            else
+            {
+                int days = m_State.DayCount();
+                int slots = CalendarRows(days) * 7;
+                m_WebView.Repeat("loading-days", "loading-day", slots);
+                for (int slot = 0; slot < slots; slot++)
+                {
+                    if (slot < m_First || slot >= m_First + days)
+                        m_WebView.SetClass("placeholder-" + slot.ToString(), "blank", true);
+                }
+                m_WebView.Refresh();
+            }
             if (!m_WebView.LoadURL(m_State.PageURL))
                 OnPageLoaded(false, m_WebView.GetLastError());
             return;
@@ -237,12 +253,16 @@ class DCRDailyCheckInMenu extends UIScriptedMenu
         m_WebView.Refresh();
     }
 
+    protected int CalendarRows(int days)
+    {
+        return (m_First + days + 6) / 7;
+    }
+
     protected void RenderCalendar(string warning = "")
     {
         m_WebView.SetDisabled("refresh", false);
-        m_First = DCRCheckInCalendar.FirstColumn(m_State.Year, m_State.Month);
         int days = m_State.DayCount();
-        int rows = (m_First + days + 6) / 7;
+        int rows = CalendarRows(days);
         int cells = rows * 7;
         if (cells != m_Cells)
         {
@@ -398,7 +418,6 @@ class DCRDailyCheckInMenu extends UIScriptedMenu
             if (!reply && now - m_RequestStart < 10000)
                 return;
             m_Pending = false;
-            layoutRoot.FindAnyWidget("DCISync").Show(false);
             if (reply)
                 Receive(reply);
             else

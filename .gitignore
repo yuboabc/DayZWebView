@@ -40,6 +40,7 @@ Thumbs.db
 !/runtime/@DZWebView/Addons/DZWebView.pbo
 !/runtime/@DZWebView/Addons/DZWebViewDemo.pbo
 !/runtime/@DailyCheckIn/Addons/DailyCheckIn.pbo
+!/runtime/@DZFonts/Addons/DZFonts.pbo
 !/skills/dayz-ui-panel/assets/DZWebView.pbo
 *.zip
 PBOConsole.exe
