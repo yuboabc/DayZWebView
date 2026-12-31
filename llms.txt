@@ -6,6 +6,7 @@
 
 - [开发文档索引](docs/README.md) 按开发任务选择章节。
 - [接入与提示词](docs/START.md) 宿主 Widget、初始化、动作和清理。
+- [独立核心的图标](skills/dayz-ui-panel/references/INTEGRATION.md#独立核心的图标) 游戏已加载模组列表读取模组根目录的 mod.cpp，普通与悬停贴图在 DZWebView.pbo 内。
 - [目录与命名规范](docs/PROJECT_STRUCTURE.md) 新建独立页面、公共样式和控制器时遵循此结构。
 - [API 清单](docs/api.json) 通过 methods[].name 精确查询签名、参数、默认值和示例。clientOnly 为 true 时只在客户端调用。事件查 event，异步页面查 urlCallback，构造和析构查 lifecycle，跳过 internalHooks。
 - [Enforce Script API](docs/API.md) 方法的行为、失败条件和返回值。
@@ -14,6 +15,8 @@
 ## 按需读取
 
 - [HTML 与数据](docs/HTML.md) 支持的标签、模板、ID、数据绑定、图片。
+- [固定浮层与代码示例](docs/CSS.md#固定浮层) 跨容器菜单、提示、遮罩和窗口使用 `position: fixed` 与[层级变量](docs/CSS.md#预设层级)。[浮层接口](docs/API.md#浮层接口) 中的 PlaceLayerAt 贴靠按钮，MoveLayer 按视口像素移动，ResetLayerPosition 恢复 CSS，BringLayerToFront 在同级内置顶。
+- [原生预览与浮层遮挡](docs/RENDERING.md#浮层与原生控件的绘制顺序) 同一个 WebView 内的排序规则、原生地图与模型重叠限制和性能建议。另见[浮层输入与焦点](docs/EVENTS.md#浮层的输入与焦点)。
 - [物品与角色预览](docs/HTML.md#物品与角色预览) 本地页用 `<item-preview>` 显示指定类名，用 `<player-preview>` 跟随自己或绑定已有角色。LoadURL 禁用这两个标签。
 - [原生预览接口](docs/API.md#原生预览接口) SetItemPreview、SetPlayerPreview、RefreshPlayerPreview、GetPlayerPreviewWidget。客户端拖动由核心处理，业务代码无需调用 DragPlayerPreview。
 - [原生地图](docs/HTML.md#原生地图) 本地与远程页可用 `<dayz-map>`。查[地图接口](docs/API.md#原生地图接口)了解 SetMapView、AddMapMarker、ClearMapMarkers 和仅客户端的 GetMapWidget。选点先检查 e.HasMapPosition，再读 e.MapPosition。

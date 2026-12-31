@@ -81,6 +81,7 @@ class DZWPlayerPreview
             if (!Preview)
                 return;
 
+            DZWLayer.SyncNative(Preview, 1);
             m_Player = player;
             Preview.SetPlayer(player);
         }

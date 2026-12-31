@@ -313,13 +313,22 @@ class DZWebView extends ScriptedWidgetEventHandler
         m_Viewport.SetPos(Math.Floor(x) - x, Math.Floor(y) - y, false);
 
         bool resized = m_NewPage || w != m_Layout.Units.Width || h != m_Layout.Units.Height;
+        // Flush still commits the native viewport position on clean pages.
+        // Bindings, DOM edits and CSS changes mark the path to the root.
+        if (!resized && !m_Page.Root.Box.LayoutDirty && !m_Page.Root.Box.VisitChildren && !m_Page.Root.Box.PaintDirty)
+        {
+            m_Viewport.Update();
+            return;
+        }
         m_NewPage = false;
         m_Painting = true;
         m_Layout.Reflow(m_Page, w, h, resized);
         if (resized)
             m_Page.Animated.Clear();
 
-        DZWVisual.Render(m_Page.Root, m_Viewport, m_Page.Animated, resized);
+        DZWVisual.Render(m_Page.Root, m_Viewport, m_Page, resized);
+        if (m_Page.Layers)
+            m_Page.Layers.Apply();
         m_Viewport.Update();
         m_Painting = false;
     }
@@ -393,6 +402,86 @@ class DZWebView extends ScriptedWidgetEventHandler
             return null;
 
         return node.Visual.Frame;
+    }
+
+    protected DZWNode FindLayer(string id)
+    {
+        if (m_Queued)
+            Refresh();
+        DZWNode node = Find(id);
+        if (!node || !node.Visual || !node.Visual.Layer || !node.Visual.Layer.Fixed || !node.Visual.Layer.Stack)
+            return null;
+
+        return node;
+    }
+
+    // Raise within one z-index without touching the DOM or the stylesheet.
+    bool BringLayerToFront(string id)
+    {
+        DZWNode node = FindLayer(id);
+        if (!node || node.Visual.Layer.Order < 0)
+            return false;
+        if (m_Page.Layers.Raise(node.Visual.Layer))
+            m_Page.Root.Visual.Frame.Update();
+        return true;
+    }
+
+    // Layout stays untouched while a tooltip follows the pointer. Coordinates
+    // are in physical pixels relative to this view, not the game window.
+    bool MoveLayer(string id, float x, float y, bool constrain = true)
+    {
+        DZWNode node = FindLayer(id);
+        if (!node)
+            return false;
+
+        DZWLayer layer = node.Visual.Layer;
+        if (layer.Placed && layer.X == x && layer.Y == y && layer.Constrain == constrain)
+            return true;
+
+        layer.X = x;
+        layer.Y = y;
+        layer.Constrain = constrain;
+        layer.Placed = true;
+        node.Visual.MoveSticky(node, true);
+        return true;
+    }
+
+    // Place once when opening a menu. No anchor polling during GUI ticks.
+    bool PlaceLayerAt(string id, string anchorId, float gap = 4)
+    {
+        if (m_Queued)
+            Refresh();
+        Widget anchor = GetWidgetById(anchorId);
+        Widget panel = GetWidgetById(id);
+        if (!anchor || !panel || !anchor.IsVisibleHierarchy() || !panel.IsVisibleHierarchy())
+            return false;
+
+        float x, y, w, h, left, top, width, height;
+        anchor.GetScreenPos(x, y);
+        anchor.GetScreenSize(w, h);
+        m_Viewport.GetScreenPos(left, top);
+        panel.GetScreenSize(width, height);
+        float above = y - top - gap;
+        float below = y - top + h + gap;
+        float remaining = m_Layout.Units.Height - below;
+        if (height > remaining && above > remaining)
+            below = above - height;
+
+        return MoveLayer(id, x - left, below);
+    }
+
+    bool ResetLayerPosition(string id)
+    {
+        DZWNode node = FindLayer(id);
+        if (!node)
+            return false;
+
+        if (node.Visual.Layer.Placed)
+        {
+            node.Visual.Layer.Placed = false;
+            node.Visual.MoveSticky(node, true);
+        }
+        return true;
     }
 
     DZWebCanvas GetCanvas(string id)
@@ -1195,7 +1284,11 @@ class DZWebView extends ScriptedWidgetEventHandler
         {
             node.Visual.ScrollTo(node);
             if (node.Box.Windowed)
-                node.Visual.RenderChildren(node, m_Page.Animated);
+            {
+                node.Visual.RenderChildren(node, m_Page, false, true);
+                if (m_Page.Layers)
+                    m_Page.Layers.Apply(true);
+            }
 
             node.Visual.Frame.Update();
         }
@@ -1314,6 +1407,9 @@ class DZWebView extends ScriptedWidgetEventHandler
 
     protected void Reveal(DZWNode node, string align = "nearest")
     {
+        if (node.Style.Fixed)
+            return;
+
         float top = node.Box.Y - node.Box.ScrollMargin;
         float bottom = node.Box.Y + node.Box.H;
         DZWNode parent = node.Parent;
@@ -1333,6 +1429,9 @@ class DZWebView extends ScriptedWidgetEventHandler
                 else if (end > b.ScrollY)
                     MoveScroll(parent, b.Snap(end));
             }
+
+            if (parent.Style.Fixed)
+                break;
 
             float shift = b.Y + b.PT - b.ScrollY;
             top += shift;
@@ -1699,6 +1798,8 @@ class DZWebView extends ScriptedWidgetEventHandler
                 return ScrollIntoView(href.Substring(1, href.Length() - 1), "start");
             }
 
+            if (node.Style.Fixed)
+                break;
             node = node.Parent;
         }
 
@@ -1781,6 +1882,8 @@ class DZWebView extends ScriptedWidgetEventHandler
                     return true;
             }
 
+            if (node.Style.Fixed)
+                return true;
             node = node.Parent;
         }
 

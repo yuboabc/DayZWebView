@@ -1,0 +1,9 @@
+name = "DZWebView";
+picture = "DZWebView/gui/modicon_ca.paa";
+logo = "DZWebView/gui/modicon_ca.paa";
+logoSmall = "DZWebView/gui/modicon_ca.paa";
+logoOver = "DZWebView/gui/modicon_hover_ca.paa";
+tooltip = "STR_DZW_ModTooltip";
+overview = "STR_DZW_ModOverview";
+author = "yuboabc";
+action = "https://github.com/yuboabc/DayZWebView";

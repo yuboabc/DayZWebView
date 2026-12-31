@@ -20,6 +20,12 @@ if (!m_WebView.LoadFile("FieldPanel/gui/pages/duty/index.html") || !m_WebView.Re
     Print(m_WebView.GetLastError());
 ```
 
+## 独立核心的图标
+
+单独部署 `@DZWebView` 时，把 [DZWebView.pbo](../assets/DZWebView.pbo) 放进 `@DZWebView/Addons/`，把 [mod.cpp](../assets/mod.cpp) 放在 `@DZWebView/` 根目录，与 `Addons` 同级。`mod.cpp` 由 DayZ 在列出已加载模组时读取，不打入 PBO。普通与悬停图标、用于提示和详情的 `stringtable.csv` 已随核心打包。如果看到翻译键名，检查这两个文件是否来自同一版本。
+
+如果只是给业务菜单添加 `"DZWebView"` 依赖，沿用原有的业务 `mod.cpp`。不要用核心的元数据覆盖业务模组的信息。随附的 PBO 未签名，启用签名校验时按目标服务器的发布流程处理。
+
 ## 按任务选接口
 
 | 需求 | 使用方式 |
@@ -27,6 +33,7 @@ if (!m_WebView.LoadFile("FieldPanel/gui/pages/duty/index.html") || !m_WebView.Re
 | 加载自己的页面 | `LoadFile` 读取带本地样式表的文件。独立弹窗同样按页面目录组织。`LoadHTML` 可用于极简错误提示。受控远程页面用 `LoadURL` 和 `GetOnURLLoaded`，见 [远程页面](REMOTE.md) |
 | 修改中文和动态列表 | `SetData` 配合 `{{key}}`。普通叶子用 `SetText`。`<template>` 配合 `Repeat` 和 `$index`，片段替换用 `SetInnerHTML` |
 | 查节点、改样式 | `QueryIDs(".item")` 返回 ID 数组。`SetClass("item0", "selected", true)` 只改一个类。`SetStyleProperty` 更新一个声明。需要读取原生外框时才用 `GetWidgetById` |
+| 菜单、提示、遮罩、对话框 | [固定浮层示例](CSS.md#固定浮层)展示裁剪容器里的菜单。`position: fixed` 相对 WebView 视口，普通角标仍用 `absolute`。菜单显示后调用 `PlaceLayerAt("menu", "more")`。鼠标跟随先减去视口的屏幕坐标，见[浮层接口](API.md#浮层接口) |
 | 响应点击 | `data-action="save"` 配合 `RegisterAction("save", ScriptCaller.Create(OnSave))`。读取 `e.Argument` 获取 data-value，`e.Value` 获取控件值 |
 | 收集表单 | form 上写 `onsubmit="save"`，按钮写 `type="submit"`。`GetFormValues` 收集同名输入，`GetValue` 取单值。提交和校验由控制器完成 |
 | 切换状态 | `SetVisible` 控制节点，`Show` 控制整张视图。`SetDisabled`、`SetOpen`、`SetChecked` 处理专有状态。`Focus`、`ScrollIntoView` 处理导航 |
@@ -34,6 +41,12 @@ if (!m_WebView.LoadFile("FieldPanel/gui/pages/duty/index.html") || !m_WebView.Re
 | 从现有工程改造 | 看完整 FieldPanel 文件和 SDK 的 `source/DZWebViewDemo`。`radio` 有搜索和列表，`checklist` 有表单，`route` 有地图和表格，`motion` 有动效和进度控制 |
 
 **通用约定**　`QueryIDs("#ok")` 接受选择器，其他带节点 ID 的调用写 `"ok"`。模板名、ID、动作名、数据键要分别对齐。`GetElementById`、`SetHTML`、`ExecuteJavaScript`、`AddEventListener`、`AddClass`、`SetCSS` 都没有对应的同名方法。需要的操作从业务 API 章节选取。
+
+## 接入固定浮层
+
+检查目标项目实际加载的 `DZWebView.pbo` 版本。源码可查 `Scripts/3_Game/DZWLayer.c` 和 `DZWebView.c` 的四个浮层方法。仅有旧版核心时，不要直接写入它没有的调用。技能内的 [DZWebView.pbo](../assets/DZWebView.pbo) 已提供这些方法，部署时保证只加载一份核心。
+
+同一视图中的弹窗可按[预设层级](CSS.md#预设层级)区分遮罩、窗口与提示。窗口被选中时用 `BringLayerToFront` 在同一非负层级内置顶。需要回到 CSS 坐标时对已显示的浮层调用 `ResetLayerPosition`。详见[原生控件的遮挡限制](RENDERING.md#浮层与原生控件的绘制顺序)。
 
 ## 使用苹方或微软雅黑
 

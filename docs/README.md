@@ -7,6 +7,7 @@
 | 怎么接入现有菜单、加载第一张页面、让 AI 生成文件 | [快速接入](START.md) |
 | 业务 PBO、公共样式、页面和控制器怎么放 | [目录与命名规范](PROJECT_STRUCTURE.md) |
 | 具体方法的返回值、参数、默认值、失败条件和用法 | [完整 Enforce API](API.md) |
+| 菜单跨越裁剪、鼠标提示、遮罩和窗口置顶 | [固定浮层与示例](CSS.md#固定浮层) · [浮层接口](API.md#浮层接口) · [浮层的输入与焦点](EVENTS.md#浮层的输入与焦点) · [原生控件遮挡](RENDERING.md#浮层与原生控件的绘制顺序) |
 | 标签、属性、循环、数据绑定、动态片段和图片资源 | [HTML](HTML.md) |
 | 本地物品模型、角色换装、旋转与缩放 | [物品与角色预览](HTML.md#物品与角色预览) · [原生预览接口](API.md#原生预览接口) · [预览开销与释放](RENDERING.md#原生预览的开销与释放) |
 | 显示当前世界、设定视野、标记和鼠标选点 | [原生地图示例](HTML.md#原生地图) · [地图接口](API.md#原生地图接口) · [视野与标记](RENDERING.md#原生地图的视野与标记) |
@@ -31,6 +32,7 @@
 ```powershell
 $api = Get-Content -LiteralPath .\docs\api.json -Raw -Encoding UTF8 | ConvertFrom-Json
 $api.methods | Where-Object name -eq 'LoadURL' | Format-List signature,parameters,description,example,line
+$api.methods | Where-Object name -clike '*Layer*' | Format-List signature,parameters,description,example,line
 $api.canvas.methods | Where-Object name -eq 'DrawArc' | Format-List signature,parameters,description,example,line
 $api.video.methods | Where-Object name -eq 'Seek' | Format-List signature,parameters,description,example,line
 ```

@@ -81,7 +81,12 @@ class DZWLayout
             }
 
             if (child.Boxes.Count())
-                PinHeaders(child, scroller, start + b.PT);
+            {
+                if (child.Style.Fixed)
+                    PinHeaders(child, child, 0);
+                else
+                    PinHeaders(child, scroller, start + b.PT);
+            }
         }
     }
 
@@ -253,33 +258,44 @@ class DZWLayout
                 continue;
 
             DZWBox cb = child.Box;
-            if (style.Scroll && cs.Values.Get("content-visibility") == "auto")
+            if (style.Scroll && !cs.Fixed && cs.Values.Get("content-visibility") == "auto")
                 box.Windowed = true;
 
             if (cs.Absolute)
             {
-                cb.Resolve(child, Units, innerW, box.InnerH());
+                float basisW = innerW;
+                float basisH = box.InnerH();
+                if (cs.Fixed)
+                {
+                    basisW = Units.Width;
+                    basisH = Units.Height;
+                }
+                cb.Resolve(child, Units, basisW, basisH);
                 map<string, string> v = cs.Values;
                 bool hasLeft = v.Contains("left") && v.Get("left") != "auto";
                 bool hasRight = v.Contains("right") && v.Get("right") != "auto";
                 bool hasTop = v.Contains("top") && v.Get("top") != "auto";
                 bool hasBottom = v.Contains("bottom") && v.Get("bottom") != "auto";
-                float left = Units.Pixels(v.Get("left"), innerW, cs.Font);
-                float right = Units.Pixels(v.Get("right"), innerW, cs.Font);
-                float top = Units.Pixels(v.Get("top"), box.InnerH(), cs.Font);
-                float bottom = Units.Pixels(v.Get("bottom"), box.InnerH(), cs.Font);
-                float absoluteW = AutoWidth(child, innerW - left - right, hasLeft && hasRight);
+                float left = Units.Pixels(v.Get("left"), basisW, cs.Font);
+                float right = Units.Pixels(v.Get("right"), basisW, cs.Font);
+                float top = Units.Pixels(v.Get("top"), basisH, cs.Font);
+                float bottom = Units.Pixels(v.Get("bottom"), basisH, cs.Font);
+                float absoluteW = AutoWidth(child, basisW - left - right, hasLeft && hasRight);
                 float absoluteH = cb.Height;
                 if (absoluteH < 0 && hasTop && hasBottom)
-                    absoluteH = Math.Max(0, box.InnerH() - top - bottom - cb.MT - cb.MB);
+                    absoluteH = Math.Max(0, basisH - top - bottom - cb.MT - cb.MB);
 
                 Arrange(child, absoluteW, absoluteH);
                 cb.X = left + cb.ML;
                 cb.Y = top + cb.MT;
                 if (!hasLeft && hasRight)
-                    cb.X = innerW - right - cb.MR - cb.W;
+                    cb.X = basisW - right - cb.MR - cb.W;
                 if (!hasTop && hasBottom)
-                    cb.Y = box.InnerH() - bottom - cb.MB - cb.H;
+                    cb.Y = basisH - bottom - cb.MB - cb.H;
+
+                // A viewport layer contributes neither scroll extent nor snap points.
+                if (cs.Fixed)
+                    continue;
             }
             else if (cs.Values.Get("position") == "relative")
             {
@@ -316,7 +332,7 @@ class DZWLayout
 
                 foreach (DZWNode stop : node.Boxes)
                 {
-                    if (stop.Style.Display == "none")
+                    if (stop.Style.Display == "none" || stop.Style.Fixed)
                         continue;
 
                     string align = stop.Style.Values.Get("scroll-snap-align");
@@ -390,6 +406,8 @@ class DZWLayout
     {
         foreach (DZWNode row : parent.Boxes)
         {
+            if (row.Style.Fixed)
+                continue;
             if (row.Style.Display == "table-row-group")
             {
                 row.Box.LayoutDirty = true;
@@ -405,7 +423,7 @@ class DZWLayout
             int column = 0;
             foreach (DZWNode cell : row.Children)
             {
-                if (cell.Style.Display == "none")
+                if (cell.Style.Display == "none" || cell.Style.Fixed)
                     continue;
 
                 DZWBox probe = new DZWBox;
@@ -426,7 +444,7 @@ class DZWLayout
         int column = 0;
         foreach (DZWNode cell : row.Children)
         {
-            if (cell.Style.Display == "none")
+            if (cell.Style.Display == "none" || cell.Style.Fixed)
                 continue;
 
             int span = table.Span(cell);
@@ -448,7 +466,7 @@ class DZWLayout
 
         foreach (DZWNode item : row.Children)
         {
-            if (item.Style.Display != "none" && item.Box.H != tallest)
+            if (item.Style.Display != "none" && !item.Style.Fixed && item.Box.H != tallest)
                 Arrange(item, item.Box.W, tallest);
         }
 

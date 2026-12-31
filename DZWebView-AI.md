@@ -8,6 +8,8 @@
 >
 > 用 UTF-8 HTML 描述结构，使用本手册列出的 CSS 子集，用 Enforce Script 持有 ref DZWebView 并绑定 ScriptCaller。所有动态文本走 SetData 或 SetText。宿主动作需有匹配的 RegisterAction 和 void 回调。远程页面的纯界面交互也可用动作 JSON，按远程页面章节实现。只调用业务 API，禁止杜撰方法、写 JavaScript 或直接依赖 DZW 内部类。
 >
+> 菜单、提示或对话框需要跨过父级裁剪时，查“固定浮层”和“浮层接口”。例如用 `position: fixed; z-index: var(--dzw-layer-dropdown);` 显示下拉菜单。菜单贴按钮用 `PlaceLayerAt`，跟随鼠标用 `MoveLayer`，恢复 CSS 位置用 `ResetLayerPosition`，同级置顶用 `BringLayerToFront`。先确认目标项目的核心包含这些 API。
+>
 > 需要物品或角色模型时，先查“物品与角色预览”和“原生预览接口”。本地页面使用 `<item-preview>` 或 `<player-preview>`。远程页面用图片，或让宿主单独创建本地预览视图。
 >
 > 需要任务世界地图时查“原生地图”和“原生地图接口”。本地和远程页都能放 `<dayz-map>`，手动打包核心时保留 `gui/map.layout`。用 Enforce 添加标记，鼠标选点先判断 `e.HasMapPosition`。
@@ -26,6 +28,8 @@
 2. 在宿主布局放一个有实际宽高的 `FrameWidgetClass`。控制器在宿主创建后构造视图，使用成员 `ref` 保持引用。每个视图持有自己的数据、页面、动作表和 URL 订阅。
 3. 初始化时注册动作，设置初始数据，加载页面。页面加载成功后才按 ID 操作控件、展开模板。普通状态变化只更新对应键、类名或值。关闭时释放强引用。宿主负责光标、输入、HUD 和菜单生命周期。
 4. 文件页面以 PBO 虚拟路径加载，保留 HTML、CSS、layout 和贴图资源。字符串页面只使用传入的 CSS、style 块或行内样式。诊断客户端统一使用 1920×1080，通过改变宿主尺寸检查小屏布局。
+
+独立部署带图标的核心时，`@DZWebView/mod.cpp` 与 `Addons` 同级。`@DZWebView/Addons/DZWebView.pbo` 内保留 `gui/modicon_ca.paa`、`gui/modicon_hover_ca.paa` 和用于模组说明的 `stringtable.csv`。从源码打包时将 `source/DZWebView/mod.cpp` 复制到模组根目录，打包器跳过此文件。业务 Mod 只需声明依赖，保留自己的 `mod.cpp`。
 
 需要苹方或微软雅黑时，在客户端和专服同时加载 [DZFonts](https://steamcommunity.com/sharedfiles/filedetails/?id=3866425344)，在页面或共享主题中设置 `body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }`。不使用该字体时只加载核心即可。字体选择已并入核心，请移除旧的 `DCR_Fonts_WebView.pbo`，将 `DCR_Fonts.pbo` 替换为 `DZFonts.pbo`。
 
@@ -466,6 +470,55 @@ bool ok = view.Repeat("jobs", "job-row", 3);
 bool removed = view.RemoveElement("job2");
 ```
 
+## 浮层接口
+
+在当前视图中移动或置顶 `position: fixed` 的元素。传裸 ID。接口会先处理已排队的页面更改，因此 `SetVisible("menu", true)` 后可直接定位。目标不存在、未挂载、已从布局中隐藏或已切回普通定位时返回 `false`。四个方法均不创建窗口，也不切换键盘焦点。
+
+### `bool BringLayerToFront(string id)`
+
+把固定浮层移到相同非负 z-index 的最前面，不改变 CSS 或 DOM。已在最前面也返回 true。负值层及普通节点返回 false。需要越过更高的层时请调整 CSS 层级。
+
+```cpp
+bool raised = view.BringLayerToFront("inventory");
+```
+
+### `bool MoveLayer(string id, float x, float y, bool constrain = true)`
+
+按当前 WebView 视口左上角起算的物理像素移动固定浮层，默认将位置限制在视口内。传 false 可移到边界外。仅移动时复用现有控件，不必调用 Refresh。重复传入相同坐标和约束会直接返回。
+
+```cpp
+bool moved = view.MoveLayer("tip", 120, 48);
+```
+
+### `bool PlaceLayerAt(string id, string anchorId, float gap = 4)`
+
+将固定浮层左边对齐可见锚点，默认下方间距 4 个物理像素。下方放不下且上方空间更大时向上打开，再限制在视口内。任一控件缺失或不可见时返回 false。只定位一次，锚点移动后按需重调。
+
+```cpp
+bool placed = view.PlaceLayerAt("menu", "more", 6);
+```
+
+### `bool ResetLayerPosition(string id)`
+
+清除 MoveLayer 或 PlaceLayerAt 留下的位置覆盖，恢复当前 CSS 的定位。有效浮层即使未设置过手动位置也返回 true。层级和显示状态不变。
+
+```cpp
+bool restored = view.ResetLayerPosition("tip");
+```
+
+**跟随鼠标。** 由宿主传入屏幕像素坐标。进入时显示提示，移动时只更新位置，离开时隐藏。下例中的 `m_View` 是宿主持有的 `ref DZWebView`。
+
+```cpp
+void MoveTip(int mouseX, int mouseY)
+{
+    float originX, originY;
+    m_View.GetRoot().GetScreenPos(originX, originY);
+    m_View.MoveLayer("tip", mouseX - originX + 12, mouseY - originY + 16);
+}
+```
+
+位置覆盖在隐藏再显示后仍保留。需要回到 CSS 位置时，在浮层显示期间调用 `ResetLayerPosition`。切回普通定位或回收控件会清除覆盖。宿主改变尺寸时，默认受约束的手动位置会按新视口重新限制，锚点不会被自动追踪。层级变量和完整菜单例子见“固定浮层”。
+
 ## 原生预览接口
 
 在客户端用 `LoadFile` 或 `LoadHTML` 加载页面，等目标节点存在后再设置预览。通过 `Repeat` 生成的节点要等模板展开后再绑定。`LoadURL` 页面及其动态片段不能创建预览。两个设置方法返回的是节点更新结果，模型要到绘制时才会出现。
@@ -884,7 +937,7 @@ view.SetStyle("job0", "color: #fff; opacity: .8;");
 
 ### `bool SetStyleProperty(string id, string name, string value, bool important = false)`
 
-更新一个行内属性。末参决定 !important。传空字符串移除同名行内声明，仍可能有简写或样式表生效。字体示例见 [字体注册](CSS.md#字体注册)。保留 -- 自定义属性名大小写。找不到目标、名称无效或多条声明返回 false。
+更新一个行内属性。末参决定 !important。传空字符串移除同名行内声明，仍可能有简写或样式表生效。字体示例见 CSS 的“字体注册”一节。保留 -- 自定义属性名大小写。找不到目标、名称无效或多条声明返回 false。
 
 ```cpp
 view.SetStyleProperty("job0", "border-color", "#80e9c7", true);
@@ -910,7 +963,7 @@ view.UnregisterAction("save");
 
 ### `bool Click(string id)`
 
-刷新待处理布局后激活可见且已创建 Frame 的节点，沿祖先寻找行为。无目标、不可见或未处理可返回 false。禁用节点会消费激活并返回 true，结果不能代表业务成功。
+刷新待处理布局后激活可见且已创建 Frame 的节点，沿祖先寻找行为，最多查到最近的固定浮层根节点。无目标、不可见或未处理可返回 false。禁用节点会消费激活并返回 true，结果不能代表业务成功。
 
 ```cpp
 bool handled = view.Click("send");
@@ -1042,7 +1095,7 @@ float y = view.GetScrollTop();
 
 ### `bool ScrollIntoView(string id, string align = "nearest")`
 
-处理待刷新项，从内到外滚动可滚动祖先。支持 nearest、start、center、end。目标缺失、视口隐藏或路径上存在不可显示节点时返回 false。不会自动展开 details。
+处理待刷新项，从内到外滚动可滚动祖先。支持 nearest、start、center、end。滚动到固定浮层边界即停止，目标本身是固定浮层时不滚动外层。目标缺失、视口隐藏或路径上存在不可显示节点时返回 false。不会自动展开 details。
 
 ```cpp
 bool shown = view.ScrollIntoView("job2", "center");
@@ -1455,6 +1508,7 @@ void OnChoose(DZWebEvent e)
 | 场景 | 组件行为 |
 | --- | --- |
 | 普通点击 | 从目标上溯到第一个可处理节点，处理后停止。禁用节点消费激活。显式 click 动作优先于 summary、默认提交、重置和页内跳转。没有 DOM 捕获、通用冒泡监听或 preventDefault |
+| 固定浮层 | 点击从目标上溯到最近的 `position: fixed` 根节点为止。浮层内的滚动区到达边界后，滚轮不会继续滚动浮层外的祖先。`ScrollIntoView` 也遵守该边界 |
 | `label` | 有 for 时找对应 input，否则找标签内首个 input。文本输入尝试聚焦，勾选项转交给对应控件。事件绑定在实际控件上 |
 | `checkbox` 与 `radio` | 更新勾选状态，依次发送已声明的 input、change、click。已选中的 radio 再次点击只执行显式 click。自动取消的同组项不单独发送 change |
 | 文本输入 | 用户改变内容触发 input。编辑完成、Enter 或失焦会提交尚未提交的 change。失焦后发送 blur，之后新控件发送 focus。同一次已提交的修改不会重复发送 change |
@@ -1469,6 +1523,10 @@ void OnChoose(DZWebEvent e)
 同名 radio 以所属 form 和非空 name 分组，表单外的同名单选项也共享同一个空归属。初始标记只给组内一项写 checked。details 同名分组覆盖整个页面。表单内普通动作按钮显式写 `type="button"`，提交按钮用 `<button type="submit">`，并把 onsubmit 放到 form。不要在提交按钮上再注册同一个 click 动作。
 
 需要保存当前视角时，在确认按钮的动作中读取 `m_WebView.GetAttribute("survivor", "data-yaw")` 和 `m_WebView.GetAttribute("survivor", "data-zoom")`。没有写过属性时会得到空串，角度和倍率的显示默认值分别为 0 和 1。清单中的非交互预览建议省略 `data-interactive`，保留外层滚动。
+
+## 浮层的输入与焦点
+
+纯提示设置 `pointer-events: none`，避免浮层出现在鼠标下方后抢走悬停。可交互菜单应保留指针命中。要让点击空白处关闭对话框，把遮罩和对话框设为两个固定浮层，只给遮罩绑定关闭动作。`BringLayerToFront` 只改变绘制先后。需要限制 Tab、处理 Esc、恢复原输入焦点或屏蔽游戏操作时由宿主管理。
 
 ## 可复制的表单片段
 
@@ -1597,7 +1655,7 @@ input:checked + label { color: var(--accent); }
 
 - 相同优先级后写覆盖先写。先应用匹配规则，再应用行内样式，`!important` 可覆盖普通声明。自定义属性 `--name` 区分大小写并沿祖先查找，`var()` 支持嵌套回退，无法解析的值会跳过。使用 `SetStyleProperty("page", "--accent", "#f0cf8a")` 可更新一个子树的主题。
 - 默认继承多项文字样式、列表标记、visibility 和 pointer-events。部分字体声明支持显式 inherit。避免将 initial、unset、revert 或 inherit 当作所有属性通用的重置方式，需撤销行内覆盖时用 `SetStyleProperty(id, name, "")`。
-- 伪元素可以参与普通流、Flex、Grid 或绝对定位。生成文字不会解析成 HTML，不计入 GetText 和结构序号。img、item-preview、player-preview、dayz-map、canvas、video、input、br、hr 及 display 为 table、table-row、table-row-group 的节点不生成。需装饰时放到外层容器。
+- 伪元素可以参与普通流、Flex、Grid、绝对定位或固定定位。生成文字不会解析成 HTML，不计入 GetText 和结构序号。img、item-preview、player-preview、dayz-map、canvas、video、input、br、hr 及 display 为 table、table-row、table-row-group 的节点不生成。需装饰时放到外层容器。
 - 识别 `/* 注释 */`、`@media`、`@font-face`、`@keyframes`、`@-webkit-keyframes`，跳过 `@charset`。不使用 `@import`、`@supports`、`@layer`、通用 CSS 嵌套、`:has()`、`:focus-visible`、`::placeholder` 或 `::marker`。
 
 ```css
@@ -1630,8 +1688,8 @@ input:checked + label { color: var(--accent); }
 | `box-sizing` | 默认 border-box，也可用 content-box。内容区还要扣除内边距与边框，过小的声明尺寸可能被撑大 |
 | `width height min-width min-height max-width max-height aspect-ratio` | 可用长度、百分比、auto 及数值函数。aspect-ratio 写 `16 / 9` 或单个正数，保留一轴自动尺寸。百分比高度不要依赖高度尚未确定的祖先 |
 | `margin padding` | 1 至 4 值和四向长属性，后缀为 top、right、bottom、left。百分比参照父宽。块级水平居中用明确宽度配 `margin: 0 auto`。无外边距折叠，内边距非负 |
-| `position left top right bottom inset` | 常规流为默认。relative 只应用 left/top 偏移。absolute 相对直接父级内容区，支持四向偏移，左右或上下同时给出可拉伸自动尺寸。inset 按上右下左展开。sticky 用 top 吸附。无 fixed |
-| `z-index visibility pointer-events` | 同父控件间使用整数排序。`visibility: hidden` 保留布局，visible 恢复。`pointer-events: none` 可用于装饰，auto 恢复。没有浏览器完整层叠上下文 |
+| `position left top right bottom inset` | 常规流为默认。relative 只应用 left/top 偏移。sticky 用 top 吸附。absolute 相对直接父级内容区，fixed 相对当前 WebView 视口。后两者均支持四向偏移，左右或上下同时给出可拉伸自动尺寸。inset 按上右下左展开 |
+| `z-index visibility pointer-events` | 普通节点在同父控件间按整数排序，固定浮层在当前视图内跨容器排序。`visibility: hidden` 保留布局，visible 恢复。装饰和提示可用 `pointer-events: none`，auto 恢复 |
 | `overflow overflow-y` | overflow 映射为单值 overflow-y。visible、hidden、clip、auto、scroll。后两种启用纵向滚动，先限制 height 或 max-height。根文档默认允许纵向滚动。无横向滚动 |
 | `scroll-snap-type scroll-snap-align` | 容器支持 `y mandatory` 或 `block mandatory`。直接子项可取 start、center、end。配合 `scroll-padding-top` 和 `scroll-margin-top` 留出顶部空间 |
 | `content-visibility` | 在滚动容器的**直接子项**上用 auto。当前保留可视区上下各约四分之一视口的缓冲以及持有焦点的子树。离屏节点可能释放 Widget，文档节点、输入状态和布局计算仍保留 |
@@ -1647,6 +1705,79 @@ m_WebView.ScrollIntoView("job18", "start");
 float offset = m_WebView.GetScrollTop("jobs");
 m_WebView.ScrollTo("jobs", 0);
 ```
+
+## 固定浮层
+
+让角标随卡片滚动时用 `position: absolute`。要让菜单脱离列表裁剪、提示覆盖地图，或让两个不同容器里的窗口互相置顶，用 `position: fixed`。定位范围是当前 WebView，外部宿主、其他视图和游戏菜单的顺序由宿主控制。
+
+固定元素以视口宽高计算定位偏移和尺寸百分比，不占父级布局空间，不增加滚动范围或吸附点。祖先的滚动、裁剪与缩放不会移动或缩放浮层。DOM 归属、样式继承、祖先显隐和透明度仍生效。放在 `content-visibility: auto` 列表行内的浮层会随行回收，需要常驻的菜单可放到列表外并用按钮 ID 定位。
+
+### 预设层级
+
+使用 `z-index: var(--dzw-layer-dialog)` 或整数。非负固定浮层在普通页面上方，负值在内容后方。数值越大越靠前，同值默认后挂载者在前。仅需要在同级中切换前后时调用 `BringLayerToFront`。
+
+| CSS 变量 | 默认值 | 典型用途 |
+| --- | ---: | --- |
+| `--dzw-layer-background` | 0 | 固定层背景 |
+| `--dzw-layer-content` | 100 | 内容与预览 |
+| `--dzw-layer-navigation` | 1000 | 导航 |
+| `--dzw-layer-popup` | 5000 | 普通弹窗 |
+| `--dzw-layer-backdrop` | 6000 | 对话框遮罩 |
+| `--dzw-layer-dialog` | 7000 | 对话框 |
+| `--dzw-layer-dropdown` | 8000 | 下拉菜单 |
+| `--dzw-layer-context-menu` | 9000 | 右键菜单 |
+| `--dzw-layer-tooltip` | 10000 | 悬停提示 |
+
+省略固定层的 `z-index` 或写 `auto` 时取 5000。内置变量在 `var()` 查找不到页面声明时生效。例如在 `:root` 覆盖 `--dzw-layer-popup`，只影响显式引用该变量的声明。组件未实现浏览器完整的层叠上下文。不要直接修改原生 Widget 的 `SetSort` 或把 `GetSort()` 当成 CSS 数值。
+
+### 在有裁剪的工具栏里打开菜单
+
+```html
+<div id="toolbar">
+  <button type="button" id="more" data-action="openMenu">更多</button>
+  <div id="menu" hidden>
+    <button type="button" id="close-menu" data-action="closeMenu">关闭</button>
+  </div>
+</div>
+<div id="tip" hidden>查看物品详情</div>
+```
+
+```css
+#toolbar { height: 48px; overflow: hidden; }
+#menu, #tip {
+  position: fixed;
+  padding: 10px;
+  background: #202938;
+  color: #fff;
+  border-radius: 6px;
+}
+#menu { width: 220px; z-index: var(--dzw-layer-dropdown); }
+#tip { width: 180px; z-index: var(--dzw-layer-tooltip); pointer-events: none; }
+```
+
+在持有 `ref DZWebView m_View` 的控制器内，创建视图后调用一次 `RegisterMenuActions()`。按钮激活时显示并定位菜单。下方空间不足且上方更宽裕时，菜单会向上展开。
+
+```cpp
+void RegisterMenuActions()
+{
+    m_View.RegisterAction("openMenu", ScriptCaller.Create(OpenMenu));
+    m_View.RegisterAction("closeMenu", ScriptCaller.Create(CloseMenu));
+}
+
+void OpenMenu(DZWebEvent e)
+{
+    m_View.SetVisible("menu", true);
+    if (!m_View.PlaceLayerAt("menu", "more", 6))
+        m_View.SetVisible("menu", false);
+}
+
+void CloseMenu(DZWebEvent e)
+{
+    m_View.SetVisible("menu", false);
+}
+```
+
+`PlaceLayerAt` 只定位一次，滚动或移动锚点后按需重调。跟随鼠标的 `tip` 使用“浮层接口”中的 `MoveTip` 示例。模态对话框可分别给遮罩和窗口设置 `position: fixed`，遮罩用 `inset: 0` 与 `var(--dzw-layer-backdrop)`，窗口用 `var(--dzw-layer-dialog)`。宿主处理焦点限制、Esc 和游戏输入。
 
 ## Flex、Grid、列表和表格
 
@@ -1849,10 +1980,12 @@ body, input { font-family: var(--ui-font); }
 | --- | --- |
 | `transform scale opacity color` | 常规平移动画优先用 transform。几何值可过冲，颜色通道和透明度受限。透明度限定在 0 到 1 |
 | `background-color border-color` | 纯色背景与已存在的边框，可用 1 至 4 个边框色。background 可以写纯色。无法逐帧插值渐变色标、贴图、圆角、阴影或边框宽度 |
-| `left top` | 关键帧要求 position: absolute。过渡读取前后位置，建议也用绝对定位。常规流移动优先用 translate |
+| `left top` | 关键帧支持 `position: absolute` 和 `position: fixed`。百分比分别参照直接父级内容区和 WebView 视口。过渡读取前后位置，常规流移动优先用 translate |
 | `width height` | 仅适合无文字、无子盒、非 input 的叶子，如独立进度条。受最小最大尺寸限制。需要缩放整个面板时改用 scale |
 
 `transition: all` 只覆盖已实现的插值属性。没有对 display、布局间隙、网格轨道、font-size 或 CSS 自定义属性本身做通用插值。`transform` 和独立 `scale` 可分别占用不同动画通道，便于同时实现悬停和持续运动。过渡被中途改变目标时从当前画面继续。
+
+固定浮层的 `width` 和 `height` 关键帧同样以视口为百分比基准，仍受上表的叶子节点限制。持续跟随鼠标用 `MoveLayer`，无需逐帧切换 CSS。要从手动位置回到样式指定的位置，先调用 `ResetLayerPosition`。窗口置顶使用 `BringLayerToFront`，`z-index` 不做插值。
 
 ## 曲线和控制
 
@@ -1892,6 +2025,14 @@ void PreviewLampMiddle()
 - 失去前台焦点或帧间隔变长时，连续画面之间的变化会增大。视口隐藏会停止正常动画更新。`IsAnimating()` 包含远程加载动效和页面活动队列，不能作为 FPS 计数器，也没有 animationend 或 transitionend 脚本事件。
 
 # 绘制与性能
+
+## 浮层与原生控件的绘制顺序
+
+`position: fixed` 将元素的原生外框挂到当前文档根下，保留逻辑父子关系。菜单可以跨过滚动区和裁剪边界。普通元素仍按所在容器排序，单独提高它的 `z-index` 不能把它移出容器。浮层只覆盖当前 WebView，外部 Widget 和其他菜单的顺序由宿主决定。
+
+物品、角色和地图通过 DayZ 的原生绘制阶段显示。组件会把 CSS 层级换算成原生优先级，切换前后顺序时同步子控件。用一个固定窗口包住一组预览，另设 `z-index: var(--dzw-layer-tooltip)` 的固定提示。多个原生预览可以并排显示。DayZ 1.30 下建议最多让两个带原生预览的窗口互相遮挡。三个及以上重叠时，后面的窗口共用绘制阶段，它们之间可能穿透。可把非活动窗口隐藏，或把预览并排放在同一窗口中。
+
+浮层和需要排序的控件按需登记，挂载、移除、置顶或优先级变化时更新顺序。没有为浮层增加逐帧全页排序或锚点轮询。页面无修改且尺寸不变时，`Refresh()` 可跳过布局和绘制。跟随鼠标时仅传新坐标给 `MoveLayer`，避免反复设置 `left`、`top` 再刷新页面。打开菜单时调用一次 `PlaceLayerAt`，需要跟随按钮时在相关位置变化后重新定位。
 
 ## 渐变与动画开销
 
@@ -1965,7 +2106,7 @@ m_View.ScrollIntoView("item0", "center");
 
 - 目标是游戏内的菜单、公告、列表、图文和表单。没有 JavaScript、浏览器 DOM、任意网页导航、网页字体、iframe 或第三方前端框架运行环境。视频限原生播放器可解码的 MP4。
 - `<item-preview>` 与 `<player-preview>` 依赖 DayZ 客户端。浏览器只能对照布局，可用 `display: inline-block` 和明确宽高为模型留位。
-- 不支持完整 CSS 规范。没有通用 CSS 嵌套规则、@import、:has()、命名网格区域、rowspan、固定定位、横向滚动、多层背景、滤镜或任意变换矩阵。暂未实现 select、textarea 和完整 HTML5 表单校验。
+- 不支持完整 CSS 规范。没有通用 CSS 嵌套规则、@import、:has()、命名网格区域、rowspan、浏览器完整层叠上下文、横向滚动、多层背景、滤镜或任意变换矩阵。暂未实现 select、textarea 和完整 HTML5 表单校验。
 - 默认样式针对游戏 UI 设置。要与浏览器对照，建议显式设置 `* { box-sizing: border-box; margin: 0; padding: 0; }`，并写清行高、间距、控件颜色和尺寸。建议页面文件使用 UTF-8，外部 CSS 使用小写关键字。
 - 页面文本默认使用 `sdf_NotoSansCJK-Light28`。加载 `DZFonts.pbo` 后可通过 `font-family` 选择微软雅黑。测量和绘制共用同一套字体布局，切换字体会重新计算字宽、换行与省略位置。字号按屏幕高度校正。字体粗细、字宽、按钮尺寸、插入光标和浏览器会有差异。非零字距为逐字定位，避免给长段落设置大范围字距。单行编辑依赖原生 EditBox。
 - 圆角使用圆弧和透明覆盖率，半径上限为短边的一半，未实现椭圆半径。斜向渐变使用近似的像素方向。子元素溢出区域仍由原生矩形裁剪，建议给铺满容器的本地图片设置对应圆角。DayZ 的 `set:` 图集保留原生 UV，不做分条圆角。阴影和半透明子树采用近似绘制。
@@ -2300,6 +2441,10 @@ Print(string.Format("[FieldPanel] viewport %1 x %2", width, height));
 
 | 现象 | 优先检查 |
 | --- | --- |
+| 菜单被列表截断，调大 `z-index` 仍无效 | 需要越过父级裁剪时用 `position: fixed`。检查最终命中的媒体查询、祖先的显隐和宿主范围。列表行回收后浮层也会释放，常驻菜单放在行外 |
+| `MoveLayer` 返回 false 或 `PlaceLayerAt` 无效 | 核对实际加载的核心是否提供接口。传裸 ID，先显示固定浮层。锚点和浮层须同时可见。仅修改 `position: absolute` 的层级不会使其成为固定浮层 |
+| 提示位置偏移、贴边或恢复 CSS 后仍不动 | `MoveLayer` 接受相对 WebView 左上角的物理像素，屏幕坐标应减去 `GetRoot().GetScreenPos` 的结果。默认约束在视口内，取消手动定位用 `ResetLayerPosition`。`PlaceLayerAt` 不会持续跟踪锚点 |
+| 置顶没有越过对话框，或原生地图盖住提示 | `BringLayerToFront` 只在相同非负层级内置顶。让提示成为独立固定浮层，使用 `var(--dzw-layer-tooltip)`。避免三个带原生预览的窗口互相遮挡。不要直接改原生 `SetSort` |
 | 能查到 ID，GetWidgetById 却为空 | QueryIDs 查询文档。先检查是否隐藏，展开外层 details，再用 ScrollIntoView。普通更新后需要立即测量时调用 Refresh，避免缓存旧页面 Widget |
 | 地图空白或 `GetMapWidget` 返回 null | 在已加载世界的游戏客户端中查看，核对核心 PBO 内 `gui/map.layout` 和地图内容区尺寸。等待远程加载成功，窗口化列表先滚入视口。`GetWidgetById` 取得的是外层 Frame |
 | 地图刚显示时投影偏移，或中文标记显示方框 | 确认客户端只加载一份最新核心。初始化视野用 `SetMapView`，等待原生控件按内容区大小更新投影后再读取屏幕坐标。中文标记使用 `AddMapMarker` 和 `ClearMapMarkers`，直接调用原生 `AddUserMark` 会使用游戏地图字体 |

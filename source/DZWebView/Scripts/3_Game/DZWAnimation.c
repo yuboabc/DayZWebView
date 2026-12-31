@@ -29,6 +29,19 @@ class DZWStop extends DZWAppearance
             }
 
             int property = DZWAppearance.Property(name);
+            float basis;
+            if (property == LEFT || property == WIDTH)
+            {
+                basis = s.Units.Width;
+                if (!s.Fixed)
+                    basis = node.Parent.Box.InnerW();
+            }
+            else if (property == TOP || property == HEIGHT)
+            {
+                basis = s.Units.Height;
+                if (!s.Fixed)
+                    basis = node.Parent.Box.InnerH();
+            }
             if (property == ALPHA)
                 Opacity = Math.Clamp(s.Units.Pixels(value, 1, s.Font, 1), 0, 1);
             else if (property == TRANSFORM)
@@ -61,15 +74,15 @@ class DZWStop extends DZWAppearance
             else if ((property == LEFT || property == TOP) && s.Absolute)
             {
                 if (property == LEFT)
-                    X = b.ML + s.Units.Pixels(value, node.Parent.Box.InnerW(), s.Font);
+                    X = b.ML + s.Units.Pixels(value, basis, s.Font);
                 else
-                    Y = b.MT + s.Units.Pixels(value, node.Parent.Box.InnerH(), s.Font);
+                    Y = b.MT + s.Units.Pixels(value, basis, s.Font);
             }
             else if ((property == WIDTH || property == HEIGHT) && !node.IsText() && !node.Boxes.Count() && node.Tag != "input")
             {
                 if (property == WIDTH)
                 {
-                    W = s.Units.Pixels(value, node.Parent.Box.InnerW(), s.Font, b.W);
+                    W = s.Units.Pixels(value, basis, s.Font, b.W);
                     if (s.ContentBox)
                         W += b.PL + b.PR;
 
@@ -77,7 +90,7 @@ class DZWStop extends DZWAppearance
                 }
                 else
                 {
-                    H = s.Units.Pixels(value, node.Parent.Box.InnerH(), s.Font, b.H);
+                    H = s.Units.Pixels(value, basis, s.Font, b.H);
                     if (s.ContentBox)
                         H += b.PT + b.PB;
 

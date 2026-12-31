@@ -214,6 +214,55 @@ bool ok = view.Repeat("jobs", "job-row", 3);
 bool removed = view.RemoveElement("job2");
 ```
 
+## 浮层接口
+
+在当前视图中移动或置顶 `position: fixed` 的元素。传裸 ID。接口会先处理已排队的页面更改，因此 `SetVisible("menu", true)` 后可直接定位。目标不存在、未挂载、已从布局中隐藏或已切回普通定位时返回 `false`。四个方法均不创建窗口，也不切换键盘焦点。
+
+### `bool BringLayerToFront(string id)`
+
+把固定浮层移到相同非负 z-index 的最前面，不改变 CSS 或 DOM。已在最前面也返回 true。负值层及普通节点返回 false。需要越过更高的层时请调整 CSS 层级。
+
+```cpp
+bool raised = view.BringLayerToFront("inventory");
+```
+
+### `bool MoveLayer(string id, float x, float y, bool constrain = true)`
+
+按当前 WebView 视口左上角起算的物理像素移动固定浮层，默认将位置限制在视口内。传 false 可移到边界外。仅移动时复用现有控件，不必调用 Refresh。重复传入相同坐标和约束会直接返回。
+
+```cpp
+bool moved = view.MoveLayer("tip", 120, 48);
+```
+
+### `bool PlaceLayerAt(string id, string anchorId, float gap = 4)`
+
+将固定浮层左边对齐可见锚点，默认下方间距 4 个物理像素。下方放不下且上方空间更大时向上打开，再限制在视口内。任一控件缺失或不可见时返回 false。只定位一次，锚点移动后按需重调。
+
+```cpp
+bool placed = view.PlaceLayerAt("menu", "more", 6);
+```
+
+### `bool ResetLayerPosition(string id)`
+
+清除 MoveLayer 或 PlaceLayerAt 留下的位置覆盖，恢复当前 CSS 的定位。有效浮层即使未设置过手动位置也返回 true。层级和显示状态不变。
+
+```cpp
+bool restored = view.ResetLayerPosition("tip");
+```
+
+**跟随鼠标。** 由宿主传入屏幕像素坐标。进入时显示提示，移动时只更新位置，离开时隐藏。下例中的 `m_View` 是宿主持有的 `ref DZWebView`。
+
+```cpp
+void MoveTip(int mouseX, int mouseY)
+{
+    float originX, originY;
+    m_View.GetRoot().GetScreenPos(originX, originY);
+    m_View.MoveLayer("tip", mouseX - originX + 12, mouseY - originY + 16);
+}
+```
+
+位置覆盖在隐藏再显示后仍保留。需要回到 CSS 位置时，在浮层显示期间调用 `ResetLayerPosition`。切回普通定位或回收控件会清除覆盖。宿主改变尺寸时，默认受约束的手动位置会按新视口重新限制，锚点不会被自动追踪。层级变量和完整菜单例子见“固定浮层”。
+
 ## 原生预览接口
 
 在客户端用 `LoadFile` 或 `LoadHTML` 加载页面，等目标节点存在后再设置预览。通过 `Repeat` 生成的节点要等模板展开后再绑定。`LoadURL` 页面及其动态片段不能创建预览。两个设置方法返回的是节点更新结果，模型要到绘制时才会出现。
@@ -632,7 +681,7 @@ view.SetStyle("job0", "color: #fff; opacity: .8;");
 
 ### `bool SetStyleProperty(string id, string name, string value, bool important = false)`
 
-更新一个行内属性。末参决定 !important。传空字符串移除同名行内声明，仍可能有简写或样式表生效。字体示例见 [字体注册](CSS.md#字体注册)。保留 -- 自定义属性名大小写。找不到目标、名称无效或多条声明返回 false。
+更新一个行内属性。末参决定 !important。传空字符串移除同名行内声明，仍可能有简写或样式表生效。字体示例见 CSS 的“字体注册”一节。保留 -- 自定义属性名大小写。找不到目标、名称无效或多条声明返回 false。
 
 ```cpp
 view.SetStyleProperty("job0", "border-color", "#80e9c7", true);
@@ -658,7 +707,7 @@ view.UnregisterAction("save");
 
 ### `bool Click(string id)`
 
-刷新待处理布局后激活可见且已创建 Frame 的节点，沿祖先寻找行为。无目标、不可见或未处理可返回 false。禁用节点会消费激活并返回 true，结果不能代表业务成功。
+刷新待处理布局后激活可见且已创建 Frame 的节点，沿祖先寻找行为，最多查到最近的固定浮层根节点。无目标、不可见或未处理可返回 false。禁用节点会消费激活并返回 true，结果不能代表业务成功。
 
 ```cpp
 bool handled = view.Click("send");
@@ -790,7 +839,7 @@ float y = view.GetScrollTop();
 
 ### `bool ScrollIntoView(string id, string align = "nearest")`
 
-处理待刷新项，从内到外滚动可滚动祖先。支持 nearest、start、center、end。目标缺失、视口隐藏或路径上存在不可显示节点时返回 false。不会自动展开 details。
+处理待刷新项，从内到外滚动可滚动祖先。支持 nearest、start、center、end。滚动到固定浮层边界即停止，目标本身是固定浮层时不滚动外层。目标缺失、视口隐藏或路径上存在不可显示节点时返回 false。不会自动展开 details。
 
 ```cpp
 bool shown = view.ScrollIntoView("job2", "center");

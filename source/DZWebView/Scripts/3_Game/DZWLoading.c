@@ -170,6 +170,11 @@ class DZWLoading
         DZWBox box = node.Box;
         float x = ox + box.X;
         float y = oy + box.Y;
+        if (style.Fixed)
+        {
+            x = box.X;
+            y = box.Y;
+        }
         float w = box.W;
         float h = box.H;
         if (node.IsMedia())

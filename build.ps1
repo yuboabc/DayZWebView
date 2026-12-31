@@ -11,6 +11,7 @@ $workspace = Join-Path $root 'workspace'
 $dist = Join-Path $root 'dist'
 $docs = Join-Path $root 'docs'
 $mod = Join-Path $dist '@DZWebView'
+$modCpp = Join-Path $root 'source\DZWebView\mod.cpp'
 $addons = Join-Path $mod 'Addons'
 $daily = Join-Path $dist '@DailyCheckIn'
 $dailyAddons = Join-Path $daily 'Addons'
@@ -25,7 +26,7 @@ if (!$SdkOnly) {
     $deliverables += @('DZWebView.zip', 'DailyCheckIn.zip', 'DZFonts.zip')
     $outputPaths += @($fonts, $fontAddons, "$fontAddons\DZFonts.pbo")
     $outputPaths += @($daily, $dailyAddons, "$dailyAddons\DailyCheckIn.pbo")
-    $outputPaths += @($mod, $addons, "$mod\INSTALL.txt", "$addons\DZWebView.pbo", "$addons\DZWebViewDemo.pbo")
+    $outputPaths += @($mod, $addons, "$mod\mod.cpp", "$mod\INSTALL.txt", "$addons\DZWebView.pbo", "$addons\DZWebViewDemo.pbo")
 }
 foreach ($name in $deliverables) { $outputPaths += Join-Path $dist $name }
 foreach ($path in $outputPaths) {
@@ -43,13 +44,14 @@ Push-Location -LiteralPath $stage
 try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $inputs = Get-ChildItem -LiteralPath "$root\source" -File -Recurse | Where-Object {
-        $_.Extension -in '.cpp', '.c', '.layout', '.html', '.css', '.xml', '.paa', '.fnt', '.edds', '.png', '.mp4', '.srt' -or $_.Name -eq '$PBOPREFIX$'
+        $_.Extension -in '.cpp', '.c', '.layout', '.html', '.css', '.xml', '.paa', '.fnt', '.edds', '.png', '.mp4', '.srt' -or $_.Name -in '$PBOPREFIX$', 'stringtable.csv'
     }
     if (!$SdkOnly) {
         New-Item -ItemType Directory -Path $addons, $dailyAddons, $fontAddons -Force | Out-Null
         Copy-Item -LiteralPath $console.FullName, $library.FullName -Destination $stage
         foreach ($file in $inputs) {
-            if ($file.Extension -eq '.png') { continue }
+            # DayZ reads mod.cpp beside Addons when building the loaded mods list.
+            if ($file.Extension -eq '.png' -or $file.FullName -eq $modCpp) { continue }
             $relative = $file.FullName.Substring("$root\source\".Length)
             $target = Join-Path $stage $relative
             New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
@@ -73,6 +75,9 @@ try {
             try {
                 foreach ($name in $files) {
                     [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($runtime, "$stage\$name.pbo", "@$bundle/Addons/$name.pbo") | Out-Null
+                }
+                if ($bundle -eq 'DZWebView') {
+                    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($runtime, $modCpp, '@DZWebView/mod.cpp') | Out-Null
                 }
                 [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($runtime, "$root\INSTALL.txt", "@$bundle/INSTALL.txt") | Out-Null
             }
@@ -128,6 +133,11 @@ try {
         $zip = [IO.Compression.ZipFile]::Open("$stage\DZWebView-$kind.zip", 'Create')
         try {
             if ($kind -eq 'SDK') {
+                $runtimeModCpp = $modCpp
+                if ($SdkOnly) { $runtimeModCpp = "$root\runtime\@DZWebView\mod.cpp" }
+                if (Test-Path -LiteralPath $runtimeModCpp) {
+                    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $runtimeModCpp, 'dz-webview/runtime/@DZWebView/mod.cpp') | Out-Null
+                }
                 $fontPbo = "$root\runtime\@DZFonts\Addons\DZFonts.pbo"
                 if (!$SdkOnly) { $fontPbo = "$stage\DZFonts.pbo" }
                 [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $fontPbo, 'dz-webview/runtime/@DZFonts/Addons/DZFonts.pbo') | Out-Null
@@ -160,7 +170,7 @@ try {
             if ($name -eq 'DailyCheckIn') { $destination = $dailyAddons }
             Copy-Item -LiteralPath "$stage\$name.pbo" -Destination $destination -Force
         }
-        Copy-Item -LiteralPath "$root\INSTALL.txt" -Destination $mod -Force
+        Copy-Item -LiteralPath $modCpp, "$root\INSTALL.txt" -Destination $mod -Force
     }
     Copy-Item -LiteralPath "$stage\api.json" -Destination "$docs\api.json" -Force
     Copy-Item -LiteralPath "$stage\DZWebView-AI.md" -Destination "$root\DZWebView-AI.md" -Force

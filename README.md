@@ -78,6 +78,7 @@ python -B .\tools\remote\serve.py
 | --- | --- |
 | 整个仓库 | 先读 [llms.txt](llms.txt) 和 [docs/README.md](docs/README.md)，新建面板再读[目录规范](docs/PROJECT_STRUCTURE.md)，按需加载相关章节 |
 | 只能上传附件 | 上传 [DZWebView-AI.md](DZWebView-AI.md)。包含接入、API、HTML、CSS、事件、动画、远程协议、签到接入和完整的 FieldPanel 源码 |
+| 要解决提示被裁剪、菜单定位或窗口置顶 | 读取[固定浮层](docs/CSS.md#固定浮层)、[浮层接口](docs/API.md#浮层接口)和[原生控件遮挡限制](docs/RENDERING.md#浮层与原生控件的绘制顺序)。使用带浮层接口的核心，如[技能随附的未签名 PBO](skills/dayz-ui-panel/assets/DZWebView.pbo) |
 | 能用工具查找接口 | 用 [docs/api.json](docs/api.json) 的 `methods`、`canvas.methods`、`video.methods` 分别查视图、画布和视频方法，按[详细说明](docs/API.md)核对用途。`clientOnly: true` 表示仅在客户端使用。构造与析构见 `lifecycle`，不要调用 `internalHooks` |
 
 **只给 AI 一个 GitHub 链接时**，在仓库中打开 [llms.txt](llms.txt)，点击 **Raw** 并复制完整地址。让 AI 以该地址所在目录为根，读取索引里的相对路径。开发已发布的旧版 Mod 时，先在 GitHub 切换到对应的标签或提交，再复制链接。无法访问仓库的 AI 可以直接使用单文件手册。
@@ -100,6 +101,7 @@ $api.methods | Where-Object name -eq 'LoadURL' | Format-List signature,parameter
 先确认 PBO 前缀、菜单入口、宿主控件、数据来源和现有业务回调。
 有仓库时用 docs/api.json 的 methods 和 docs/API.md 核对接口，只有附件时查手册的 API 章节。
 按 HTML、CSS、EVENTS 的范围实现，先报告不支持的属性或能力。
+跨容器的菜单、提示与遮罩使用 position: fixed。用 PlaceLayerAt 贴靠按钮，用 MoveLayer 跟随鼠标，用 ResetLayerPosition 恢复样式位置，同级置顶用 BringLayerToFront。
 使用 Enforce Script 处理交互，不写 JavaScript。远程页面额外遵循 REMOTE 章节。
 需要原生物品或角色模型时查 HTML 和 API 的预览章节，仅在本地页面使用预览标签。
 需要地图时查 HTML 的原生地图章节和 API 的原生地图接口，使用 <dayz-map> 和 Enforce 的标记与选点回调。

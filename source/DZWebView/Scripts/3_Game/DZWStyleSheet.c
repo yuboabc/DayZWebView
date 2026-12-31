@@ -5,6 +5,7 @@ class DZWStyleSheet
     DZWRemoteResources Remote;
     bool SiblingRules;
     bool HasSticky;
+    bool HasProjections;
     protected ref array<ref DZWRule> m_Rules = new array<ref DZWRule>;
     protected ref array<DZWCompound> m_Interactive = new array<DZWCompound>;
     protected ref array<ref DZWKeyframes> m_Keyframes;
@@ -444,11 +445,12 @@ class DZWStyleSheet
 
                 Compose(node, before, after, units);
             }
-
-            if (style.Values.Get("position") == "sticky")
-                HasSticky = true;
         }
 
+        // Propagate native content during the existing dirty style walk.
+        // A fixed child is drawn independently of its logical ancestors.
+        if (HasProjections)
+            node.Projects = node.MapView || node.Tag == "item-preview" || node.Tag == "player-preview";
         bool update = changed;
         foreach (DZWNode child : node.Children)
         {
@@ -456,6 +458,8 @@ class DZWStyleSheet
                 update = true;
 
             Resolve(child, units, update);
+            if (HasProjections && child.Projects && !child.Style.Fixed && child.Style.Display != "none" && !child.Style.Invisible)
+                node.Projects = true;
         }
     }
 }

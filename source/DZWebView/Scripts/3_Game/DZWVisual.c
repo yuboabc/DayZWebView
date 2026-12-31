@@ -3,6 +3,7 @@
 class DZWVisual
 {
     Widget Frame;
+    ref DZWLayer Layer;
     EditBoxWidget Edit;
     Widget ScrollHandle;
     Widget ScrollTrack;
@@ -44,6 +45,7 @@ class DZWVisual
     protected float m_ContentH;
     protected float m_Scroll;
     protected bool m_Visible;
+    protected bool m_PropagatePose;
 
     Widget Control()
     {
@@ -63,7 +65,10 @@ class DZWVisual
 
     void DZWVisual(Widget parent, DZWNode node)
     {
-        Frame = NewFrame(parent, 0, node);
+        int sort = node.Style.Sort;
+        if (node.Style.Fixed || sort >= DZWLayer.FOREGROUND)
+            sort = DZWLayer.FOREGROUND;
+        Frame = NewFrame(parent, sort, node);
         if (node.Id != "")
             Frame.SetName(node.Id);
 
@@ -229,9 +234,21 @@ class DZWVisual
         return Math.Floor(coordinate + 0.5001);
     }
 
-    void MoveSticky(DZWNode node)
+    void MoveSticky(DZWNode node, bool immediate = false)
     {
-        Frame.SetPos(Pixel(m_Left), Pixel(m_Top + node.Box.StickyShift * m_ParentY), false);
+        if (Layer && Layer.Placed)
+        {
+            float x = Layer.X + m_Left - node.Box.X;
+            float y = Layer.Y + m_Top - node.Box.Y;
+            if (Layer.Constrain)
+            {
+                x = Math.Clamp(x, 0, Math.Max(0, node.Style.Units.Width - m_Pose.W * m_Pose.SX));
+                y = Math.Clamp(y, 0, Math.Max(0, node.Style.Units.Height - m_Pose.H * m_Pose.SY));
+            }
+            Frame.SetPos(Pixel(x), Pixel(y), immediate);
+            return;
+        }
+        Frame.SetPos(Pixel(m_Left), Pixel(m_Top + node.Box.StickyShift * m_ParentY), immediate);
     }
 
     void ScrollTo(DZWNode node)
@@ -303,7 +320,9 @@ class DZWVisual
         if (m_Transition && (m_Transition.Mask & DZWAppearance.GEOMETRY))
             smooth = true;
         m_ParentY = 1;
-        if (node.Parent && node.Parent.Visual)
+        if (s.Fixed)
+            parentAlpha = node.Parent.Visual.m_Pose.Alpha;
+        else if (node.Parent && node.Parent.Visual)
         {
             DZWPaint parentPose = node.Parent.Visual.m_Pose;
             parentX = parentPose.SX;
@@ -473,14 +492,6 @@ class DZWVisual
         m_Pose.Disc = roundBox;
 
         Frame.SetSize(b.PixelW, b.PixelH, false);
-        int sort = 0;
-        if (s.Values.Get("position") == "sticky")
-            sort = 2;
-
-        if (s.Values.Contains("z-index"))
-            sort = s.Values.Get("z-index").ToInt();
-
-        Frame.SetSort(sort, false);
         Frame.SetRotation(0, 0, m_Pose.Angle, false);
         if (s.IgnorePointer || (b.Paragraph && b.Paragraph.Fragmented && b.Paragraph.Lines.Count() > 1))
             Frame.SetFlags(WidgetFlags.IGNOREPOINTER, false);
@@ -758,7 +769,7 @@ class DZWVisual
 
         foreach (DZWNode child : node.Boxes)
         {
-            if (child.Visual && child.Visual.m_Visible)
+            if (child.Visual && child.Visual.m_Visible && (!child.Style.Fixed || alpha != m_Pose.Alpha))
                 child.Visual.Repaint(child);
         }
     }
@@ -778,6 +789,10 @@ class DZWVisual
         DZWStyle s = node.Style;
         DZWBox b = node.Box;
         bool changed = !m_Visible || resized || s != m_Style || m_X != b.X || m_Y != b.Y || m_W != b.W || m_H != b.H;
+        // An ancestor may visit every sibling to lay out one changed row.
+        // Reuse a clean pose unless an inherited transform or alpha changed.
+        if (!changed && !b.VisitChildren && !b.PaintDirty && node.Parent && !node.Parent.Visual.m_PropagatePose)
+            return;
         if (changed)
         {
             if (!m_Visible || resized || !s.Transitions)
@@ -854,12 +869,15 @@ class DZWVisual
         float subY = m_Pose.SubY;
         bool smooth = m_Pose.Smooth;
         Paint(node, changed);
-        if (sx != m_Pose.SX || sy != m_Pose.SY || alpha != m_Pose.Alpha || subX != m_Pose.SubX || subY != m_Pose.SubY || smooth != m_Pose.Smooth)
+        m_PropagatePose = sx != m_Pose.SX || sy != m_Pose.SY || alpha != m_Pose.Alpha || subX != m_Pose.SubX || subY != m_Pose.SubY || smooth != m_Pose.Smooth;
+        if (m_PropagatePose)
             b.VisitChildren = true;
     }
 
     protected void Hide(DZWNode node, array<DZWNode> active)
     {
+        if (Layer)
+            Layer.Detach();
 #ifndef SERVER
         if (m_ItemPreview)
             m_ItemPreview.Clear();
@@ -883,25 +901,108 @@ class DZWVisual
         }
     }
 
-    static void Render(DZWNode node, Widget parent, array<DZWNode> active, bool resized)
+#ifndef SERVER
+    void SyncProjection(DZWNode node, bool subtree = false)
     {
-        if (node.Style.Display == "none" || node.Style.Invisible || node.Tag == "br")
+        if (m_ItemPreview)
+            m_ItemPreview.SyncLayer();
+        else if (PlayerView && PlayerView.Preview)
+            DZWLayer.SyncNative(PlayerView.Preview, 1);
+        else if (node.MapView && node.MapView.Control)
+            DZWLayer.SyncNative(node.MapView.Control, 2);
+        else if (subtree)
+        {
+            foreach (DZWNode child : node.Children)
+            {
+                if (child.Projects && child.Visual && !child.Style.Fixed)
+                    child.Visual.SyncProjection(child, true);
+            }
+        }
+    }
+#endif
+
+    protected void Mount(DZWNode node, Widget parent, DZWDocument page)
+    {
+        DZWStyle style = node.Style;
+        // Reparent the retained frame, including any native controls.
+        if (style.Fixed && (!Layer || !Layer.Fixed))
+            page.Root.Visual.Frame.AddChild(Frame, false);
+        else if (!style.Fixed && Layer && Layer.Fixed)
+        {
+            parent.AddChild(Frame, false);
+            Layer.Placed = false;
+        }
+
+        if (style.Fixed || style.Sort >= DZWLayer.FIRST_INDEXED)
+        {
+            if (!Layer)
+                Layer = new DZWLayer(node);
+            Layer.Bind(page, node);
+        }
+        else if (Layer)
+        {
+            Layer.Fixed = false;
+            Layer = null;
+            Frame.SetSort(style.Sort, false);
+        }
+    }
+
+    static void Render(DZWNode node, Widget parent, DZWDocument page, bool resized, bool scrolling = false)
+    {
+        DZWStyle style = node.Style;
+        if (style.Display == "none" || style.Invisible || node.Tag == "br")
         {
             if (node.Visual && node.Visual.m_Visible)
-                node.Visual.Hide(node, active);
+                node.Visual.Hide(node, page.Animated);
 
             return;
         }
 
-        if (!node.Visual)
+        DZWVisual visual = node.Visual;
+        bool mountedLayer;
+        if (!visual)
+        {
+            if (style.Fixed)
+            {
+                parent = page.Root.Visual.Frame;
+                mountedLayer = scrolling;
+            }
             node.Visual = new DZWVisual(parent, node);
+            visual = node.Visual;
+            if (style.Fixed || style.Sort >= DZWLayer.FIRST_INDEXED)
+            {
+                visual.Layer = new DZWLayer(node);
+                visual.Layer.Bind(page, node);
+            }
+        }
+        else if (visual.m_Style != style || !visual.m_Visible)
+        {
+            if (visual.Layer || style.Fixed || style.Sort >= DZWLayer.FIRST_INDEXED)
+                visual.Mount(node, parent, page);
+            else if (!visual.m_Style || visual.m_Style.Sort != style.Sort)
+                visual.Frame.SetSort(style.Sort, false);
+        }
+        else if (visual.Layer && visual.Layer.Projects != node.Projects)
+            visual.Layer.Bind(page, node);
 
-        node.Visual.UpdatePaint(node, active, resized);
-        if (!node.Box.VisitChildren)
-            return;
-
-        node.Box.VisitChildren = false;
-        node.Visual.RenderChildren(node, active, resized);
+#ifndef SERVER
+        bool syncNative = node.Projects && (visual.m_Style != style || !visual.m_Visible);
+#endif
+        visual.UpdatePaint(node, page.Animated, resized);
+#ifndef SERVER
+        if (syncNative)
+            visual.SyncProjection(node);
+#endif
+        if (node.Box.VisitChildren)
+        {
+            node.Box.VisitChildren = false;
+            visual.RenderChildren(node, page, resized, scrolling);
+            visual.m_PropagatePose = false;
+        }
+        // A virtual row can remount during ScrollTo. The scroll container's
+        // own Update does not reach the layer's separate native branch.
+        if (mountedLayer)
+            visual.Frame.Update();
     }
 
     // An opt-in scroll list retains its layout, values and selectors in the
@@ -927,7 +1028,7 @@ class DZWVisual
         }
     }
 
-    void RenderChildren(DZWNode node, array<DZWNode> active, bool resized = false)
+    void RenderChildren(DZWNode node, DZWDocument page, bool resized, bool scrolling)
     {
         DZWBox b = node.Box;
         float extra = b.InnerH() * 0.25;
@@ -935,7 +1036,7 @@ class DZWVisual
         float end = b.ScrollY + b.InnerH() + extra;
         foreach (DZWNode child : node.Boxes)
         {
-            if (b.Windowed && child.Style.Values.Get("content-visibility") == "auto" && !child.FocusWithin)
+            if (b.Windowed && !child.Style.Fixed && child.Style.Values.Get("content-visibility") == "auto" && !child.FocusWithin)
             {
                 float top = child.Box.Y + child.Box.StickyShift;
                 if (top > end || top + child.Box.H < start)
@@ -944,7 +1045,7 @@ class DZWVisual
                     {
                         // Read native map positions while the row is still attached.
                         Widget row = child.Visual.Frame;
-                        ReleaseRow(child, active);
+                        ReleaseRow(child, page.Animated);
                         row.Unlink();
                     }
 
@@ -952,7 +1053,7 @@ class DZWVisual
                 }
             }
 
-            Render(child, m_Children, active, resized);
+            Render(child, m_Children, page, resized, scrolling);
         }
     }
 }

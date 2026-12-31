@@ -52,6 +52,10 @@ Print(string.Format("[FieldPanel] viewport %1 x %2", width, height));
 
 | 现象 | 优先检查 |
 | --- | --- |
+| 菜单被列表截断，调大 `z-index` 仍无效 | 需要越过父级裁剪时用 `position: fixed`。检查最终命中的媒体查询、祖先的显隐和宿主范围。列表行回收后浮层也会释放，常驻菜单放在行外 |
+| `MoveLayer` 返回 false 或 `PlaceLayerAt` 无效 | 核对实际加载的核心是否提供接口。传裸 ID，先显示固定浮层。锚点和浮层须同时可见。仅修改 `position: absolute` 的层级不会使其成为固定浮层 |
+| 提示位置偏移、贴边或恢复 CSS 后仍不动 | `MoveLayer` 接受相对 WebView 左上角的物理像素，屏幕坐标应减去 `GetRoot().GetScreenPos` 的结果。默认约束在视口内，取消手动定位用 `ResetLayerPosition`。`PlaceLayerAt` 不会持续跟踪锚点 |
+| 置顶没有越过对话框，或原生地图盖住提示 | `BringLayerToFront` 只在相同非负层级内置顶。让提示成为独立固定浮层，使用 `var(--dzw-layer-tooltip)`。避免三个带原生预览的窗口互相遮挡。不要直接改原生 `SetSort` |
 | 能查到 ID，GetWidgetById 却为空 | QueryIDs 查询文档。先检查是否隐藏，展开外层 details，再用 ScrollIntoView。普通更新后需要立即测量时调用 Refresh，避免缓存旧页面 Widget |
 | 地图空白或 `GetMapWidget` 返回 null | 在已加载世界的游戏客户端中查看，核对核心 PBO 内 `gui/map.layout` 和地图内容区尺寸。等待远程加载成功，窗口化列表先滚入视口。`GetWidgetById` 取得的是外层 Frame |
 | 地图刚显示时投影偏移，或中文标记显示方框 | 确认客户端只加载一份最新核心。初始化视野用 `SetMapView`，等待原生控件按内容区大小更新投影后再读取屏幕坐标。中文标记使用 `AddMapMarker` 和 `ClearMapMarkers`，直接调用原生 `AddUserMark` 会使用游戏地图字体 |

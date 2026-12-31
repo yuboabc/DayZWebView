@@ -229,9 +229,87 @@
           "type": "string"
         }
       ],
-      "line": 389,
+      "line": 398,
       "description": "返回节点的外层 Frame。ID 不存在、尚未绘制或被窗口化释放时为 null。非空也可能不可见。换页、替换片段和滚动后重新获取。",
       "example": "Widget frame = view.GetWidgetById(\"jobs\");"
+    },
+    {
+      "name": "BringLayerToFront",
+      "signature": "bool BringLayerToFront(string id)",
+      "returnType": "bool",
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "line": 419,
+      "description": "把固定浮层移到相同非负 z-index 的最前面，不改变 CSS 或 DOM。已在最前面也返回 true。负值层及普通节点返回 false。需要越过更高的层时请调整 CSS 层级。",
+      "example": "bool raised = view.BringLayerToFront(\"inventory\");"
+    },
+    {
+      "name": "MoveLayer",
+      "signature": "bool MoveLayer(string id, float x, float y, bool constrain = true)",
+      "returnType": "bool",
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "x",
+          "type": "float"
+        },
+        {
+          "name": "y",
+          "type": "float"
+        },
+        {
+          "name": "constrain",
+          "type": "bool",
+          "defaultExpression": "true"
+        }
+      ],
+      "line": 431,
+      "description": "按当前 WebView 视口左上角起算的物理像素移动固定浮层，默认将位置限制在视口内。传 false 可移到边界外。仅移动时复用现有控件，不必调用 Refresh。重复传入相同坐标和约束会直接返回。",
+      "example": "bool moved = view.MoveLayer(\"tip\", 120, 48);"
+    },
+    {
+      "name": "PlaceLayerAt",
+      "signature": "bool PlaceLayerAt(string id, string anchorId, float gap = 4)",
+      "returnType": "bool",
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "anchorId",
+          "type": "string"
+        },
+        {
+          "name": "gap",
+          "type": "float",
+          "defaultExpression": "4"
+        }
+      ],
+      "line": 450,
+      "description": "将固定浮层左边对齐可见锚点，默认下方间距 4 个物理像素。下方放不下且上方空间更大时向上打开，再限制在视口内。任一控件缺失或不可见时返回 false。只定位一次，锚点移动后按需重调。",
+      "example": "bool placed = view.PlaceLayerAt(\"menu\", \"more\", 6);"
+    },
+    {
+      "name": "ResetLayerPosition",
+      "signature": "bool ResetLayerPosition(string id)",
+      "returnType": "bool",
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "line": 473,
+      "description": "清除 MoveLayer 或 PlaceLayerAt 留下的位置覆盖，恢复当前 CSS 的定位。有效浮层即使未设置过手动位置也返回 true。层级和显示状态不变。",
+      "example": "bool restored = view.ResetLayerPosition(\"tip\");"
     },
     {
       "name": "GetCanvas",
@@ -243,7 +321,7 @@
           "type": "string"
         }
       ],
-      "line": 398,
+      "line": 487,
       "description": "在 DZWebView 上按裸 ID 查找 `<canvas>`，没有页面、节点缺失或标签不符时返回 null。节点还没有原生控件时也能记录绘图指令。节点替换、模板重建或换页后需要重新获取。",
       "example": "DZWebCanvas canvas = view.GetCanvas(\"chart\");"
     },
@@ -257,7 +335,7 @@
           "type": "string"
         }
       ],
-      "line": 407,
+      "line": 496,
       "description": "在 DZWebView 上按裸 ID 获取客户端播放器。页面未加载、节点不存在或标签不匹配返回 null。换页、替换节点或重建模板后重新获取并绑定事件。",
       "example": "DZWebVideo player = view.GetVideo(\"briefing\");"
     },
@@ -271,7 +349,7 @@
           "type": "string"
         }
       ],
-      "line": 446,
+      "line": 535,
       "description": "按文档顺序返回有 ID 的匹配元素，同一元素只返回一次。包括隐藏或尚无 Widget 的节点。无页面、无匹配或选择器编译失败均返回空数组。结果是快照。",
       "example": "array<string> ids = view.QueryIDs(\"#jobs > button.ready, #more\");"
     },
@@ -289,7 +367,7 @@
           "type": "string"
         }
       ],
-      "line": 469,
+      "line": 558,
       "description": "读取标记属性，属性名转小写。缺少节点、属性或空值都可能返回空串。布尔属性可用属性选择器检查。输入框实时值和选中状态走专用 API。",
       "example": "string tag = view.GetAttribute(\"send\", \"data-value\");"
     },
@@ -312,7 +390,7 @@
           "defaultExpression": "0"
         }
       ],
-      "line": 480,
+      "line": 569,
       "description": "设置本地 `<item-preview>` 的 DayZ 物品类名和水平角度（度）。传空类名清空。ID 缺失、标签不符或来源为远程时返回 false。返回 true 也可能因类名无效而留空。",
       "example": "view.SetItemPreview(\"supply\", \"FirstAidKit\", 45);"
     },
@@ -340,7 +418,7 @@
           "defaultExpression": "1"
         }
       ],
-      "line": 499,
+      "line": 588,
       "description": "将本地 `<player-preview>` 绑定到已有的 DayZPlayer，设置水平角度（度）和缩放倍率。显示倍率限制在 0.62 至 3。传 null 清空，恢复跟随本机角色用 SetAttribute(id, \"data-player\", \"self\")。ID 缺失、标签不符或来源为远程时返回 false。",
       "example": "view.SetPlayerPreview(\"survivor\", g_Game.GetPlayer(), 30, 1.2);"
     },
@@ -363,7 +441,7 @@
           "defaultExpression": "0.33"
         }
       ],
-      "line": 523,
+      "line": 612,
       "description": "设置 `<dayz-map>` 的世界中心和原生比例，并更新 data-center、data-scale。目标缺失、标签不符、比例不在 (0, 1] 时返回 false。只修改一项可用 SetAttribute，原生拖动和缩放后的实时值从 GetMapWidget 读取。",
       "example": "view.SetMapView(\"routeMap\", Vector(7500, 0, 7600), 0.20);"
     },
@@ -396,7 +474,7 @@
           "defaultExpression": "\"\""
         }
       ],
-      "line": 540,
+      "line": 629,
       "description": "向指定地图追加一个标记。颜色为 ARGB，icon 为游戏资源路径，留空使用 DayZ 营地图标。中文等非 ASCII 文字使用随图标定位的中日韩字体标签，不继承 CSS 的 `font-family`。目标缺失或标签不符返回 false。标记记录在当前节点，窗口化列表重建后恢复，换页或替换节点后清空。",
       "example": "view.AddMapMarker(\"routeMap\", Vector(7500, 0, 7600), \"营地\", ARGB(255, 224, 64, 38));"
     },
@@ -410,7 +488,7 @@
           "type": "string"
         }
       ],
-      "line": 550,
+      "line": 639,
       "description": "清空这一张地图的原生用户标记、文字标签和节点保存的标记。目标缺失或标签不符返回 false。要只更新一个点，可在业务层保留列表，清空后重新添加所需标记。",
       "example": "view.ClearMapMarkers(\"routeMap\");"
     },
@@ -424,7 +502,7 @@
           "type": "string"
         }
       ],
-      "line": 561,
+      "line": 650,
       "clientOnly": true,
       "description": "仅客户端。先处理待绘制的更改，再返回原生 MapWidget。目标错误或控件尚未创建、已被回收时返回 null。可调用 GetMapPos、GetScale、MapToScreen、ScreenToMap。GetWidgetById 返回外层 Frame。换页和列表重建后重新获取控件。",
       "example": "MapWidget terrain = view.GetMapWidget(\"routeMap\");"
@@ -439,7 +517,7 @@
           "type": "string"
         }
       ],
-      "line": 572,
+      "line": 661,
       "clientOnly": true,
       "description": "仅客户端。先处理待绘制的更改，再同步角色、手持物和装备并刷新外观。目标没有可用的角色预览控件时返回 false。普通换装会自动同步，无需逐帧调用。",
       "example": "bool ready = view.RefreshPlayerPreview(\"survivor\");"
@@ -454,7 +532,7 @@
           "type": "string"
         }
       ],
-      "line": 584,
+      "line": 673,
       "clientOnly": true,
       "description": "仅客户端。处理待绘制的更改后返回原生 PlayerPreviewWidget。节点、控件或角色尚未就绪时可返回 null。控件由视图管理，隐藏再显示、换页或列表重建后需重新获取。GetWidgetById 返回的是外层 Frame。",
       "example": "PlayerPreviewWidget preview = view.GetPlayerPreviewWidget(\"survivor\");"
@@ -477,7 +555,7 @@
           "type": "string"
         }
       ],
-      "line": 598,
+      "line": 687,
       "description": "可写 class、style、title、data-*（排除 data-action）、aria-*。img 可改 src 和 data-dayz-src，video 可改 src。data-value 同步更新事件 Argument。视频换源会清除旧进度并保留播放器订阅，按原 autoplay 和 preload 设置准备新文件。未接受的属性或路径返回 false。",
       "example": "view.SetAttribute(\"send\", \"data-value\", \"east\");"
     },
@@ -491,7 +569,7 @@
           "type": "string"
         }
       ],
-      "line": 672,
+      "line": 761,
       "description": "从父容器删除节点及全部后代并更新索引，找不到 ID 时返回 false。绑定数据仍在视图中。正在输入的节点被移除时不要依赖 blur 保存数据。",
       "example": "bool removed = view.RemoveElement(\"job2\");"
     },
@@ -509,7 +587,7 @@
           "type": "string"
         }
       ],
-      "line": 742,
+      "line": 831,
       "description": "解析成功后替换子树，去掉容器自身的旧文本和绑定，重置其纵向滚动位置。允许复用被替换子树的 ID。传空串清空。无效容器、冲突 ID 或片段错误会返回 false 并保留原内容。",
       "example": "bool ok = view.SetInnerHTML(\"jobs\", \"<p id='hint'>暂无任务</p>\");"
     },
@@ -527,7 +605,7 @@
           "type": "string"
         }
       ],
-      "line": 747,
+      "line": 836,
       "description": "向容器末尾追加片段，保留原有文本、绑定和子节点。新 ID 必须全局唯一。容器或片段不合法时返回 false，原内容保持不变。",
       "example": "bool ok = view.AppendHTML(\"jobs\", \"<p id='next'>待领取</p>\");"
     },
@@ -549,7 +627,7 @@
           "type": "int"
         }
       ],
-      "line": 754,
+      "line": 843,
       "description": "把模板中所有 $index 替换为从 0 开始的十进制序号，拼接后调用 SetInnerHTML。0 清空容器。负数、模板不存在或生成片段失败返回 false。",
       "example": "bool ok = view.Repeat(\"jobs\", \"job-row\", 3);"
     },
@@ -567,7 +645,7 @@
           "type": "string"
         }
       ],
-      "line": 781,
+      "line": 870,
       "description": "设置单个字符串键并更新所有关联的文本绑定。宿主数据可在加载前写入，换页仍保留。在带动作配置的远程页面上，写入 `ui.*` 只影响本页。相同值不重复刷新。键不存在时占位符显示空串，值按纯文本使用。",
       "example": "view.SetData(\"job.0.title\", \"检查水源\");"
     },
@@ -581,7 +659,7 @@
           "type": "string"
         }
       ],
-      "line": 807,
+      "line": 896,
       "description": "递归合并真实子树的文本，br 插入换行。伪元素和输入值不计入正文。未命中返回空串。",
       "example": "string label = view.GetText(\"title\");"
     },
@@ -599,7 +677,7 @@
           "type": "string"
         }
       ],
-      "line": 816,
+      "line": 905,
       "description": "直接替换普通文字叶子的文本。找不到目标、有绑定、有子节点或目标为 input、img、item-preview、player-preview、dayz-map、canvas 时返回 false。已绑定文本请改用 SetData。",
       "example": "view.SetText(\"title\", \"补给登记\");"
     },
@@ -613,7 +691,7 @@
           "type": "string"
         }
       ],
-      "line": 832,
+      "line": 921,
       "description": "读取节点的当前 Value。输入框和勾选项使用此接口。没有节点返回空串。按钮的 data-value 由事件 Argument 或 GetAttribute 提供。",
       "example": "string name = view.GetValue(\"alias\");"
     },
@@ -631,7 +709,7 @@
           "type": "string"
         }
       ],
-      "line": 841,
+      "line": 930,
       "description": "写入 input 的当前字符串值并清除待提交编辑标记。目标不是 input 时返回 false。不改变原 value 属性、勾选状态，不自动执行 maxlength 截断或触发 input、change。",
       "example": "view.SetValue(\"alias\", \"北岸\");"
     },
@@ -645,7 +723,7 @@
           "type": "string"
         }
       ],
-      "line": 855,
+      "line": 944,
       "description": "读取当前勾选标志。未找到或未勾选返回 false。查询选择器用 :checked，原 checked 标记不随操作写回。",
       "example": "bool checked = view.IsChecked(\"kit\");"
     },
@@ -659,7 +737,7 @@
           "type": "string"
         }
       ],
-      "line": 861,
+      "line": 950,
       "description": "仅当目标为带 open 属性的 details 时返回 true。",
       "example": "bool expanded = view.IsOpen(\"help\");"
     },
@@ -677,7 +755,7 @@
           "type": "bool"
         }
       ],
-      "line": 893,
+      "line": 982,
       "description": "静默展开或折叠 details。展开会关闭同文档内非空 name 相同的其他项。目标缺失或类型错误返回 false。不会触发 ontoggle。",
       "example": "view.SetOpen(\"help\", true);"
     },
@@ -695,7 +773,7 @@
           "type": "bool"
         }
       ],
-      "line": 924,
+      "line": 1013,
       "description": "静默更新 checkbox 或 radio。选中单选项会取消同一表单归属和同一非空 name 的其他单选项。节点缺失或类型错误返回 false。",
       "example": "view.SetChecked(\"kit\", true);"
     },
@@ -709,7 +787,7 @@
           "type": "string"
         }
       ],
-      "line": 954,
+      "line": 1043,
       "description": "尝试将目标滚入视口并设置原生焦点。需要能显示、未禁用、非 readonly 且有实际控件。负 tabindex 仍可直接尝试。结果以原生焦点是否落在该控件为准。",
       "example": "bool focused = view.Focus(\"alias\");"
     },
@@ -718,7 +796,7 @@
       "signature": "string GetFocusId()",
       "returnType": "string",
       "parameters": [],
-      "line": 962,
+      "line": 1051,
       "description": "获取视图跟踪的当前焦点 ID。无焦点或焦点节点没有 ID 时返回空串。",
       "example": "string id = view.GetFocusId();"
     },
@@ -727,7 +805,7 @@
       "signature": "void Blur()",
       "returnType": "void",
       "parameters": [],
-      "line": 970,
+      "line": 1059,
       "description": "清除当前视图跟踪的焦点。若存在未提交的编辑，先产生 change，再产生 blur。",
       "example": "view.Blur();"
     },
@@ -742,7 +820,7 @@
           "defaultExpression": "false"
         }
       ],
-      "line": 979,
+      "line": 1068,
       "description": "沿文档顺序循环查找可聚焦控件，true 表示反向。跳过负 tabindex、禁用、只读和不可见目标。没有可用目标时返回 false。",
       "example": "bool moved = view.FocusNext(true);"
     },
@@ -760,7 +838,7 @@
           "type": "string"
         }
       ],
-      "line": 1008,
+      "line": 1097,
       "description": "按文档顺序收集指定表单中同名 input 的当前值。跳过禁用项和未勾选项，保留 hidden、readonly 和空值。表单无效或没有符合项返回空数组。",
       "example": "array<string> items = view.GetFormValues(\"pack\", \"item\");"
     },
@@ -774,7 +852,7 @@
           "type": "string"
         }
       ],
-      "line": 1027,
+      "line": 1116,
       "description": "静默按标记重置普通输入值和勾选项的选中状态，包括禁用输入。勾选项用 SetValue 改过的字符串不会因此还原。目标缺失或不是 form 时返回 false。",
       "example": "bool reset = view.ResetForm(\"pack\");"
     },
@@ -796,7 +874,7 @@
           "type": "bool"
         }
       ],
-      "line": 1052,
+      "line": 1141,
       "description": "添加或移除一个类名，保留其他类。目标缺失、空 token 或含空格时返回 false。整组类名用 SetAttribute 写 class。",
       "example": "view.SetClass(\"job0\", \"selected\", true);"
     },
@@ -814,7 +892,7 @@
           "type": "bool"
         }
       ],
-      "line": 1074,
+      "line": 1163,
       "description": "切换 hidden 属性。隐藏含焦点的子树时先失焦。显示后仍受祖先、details 和样式约束。找不到目标返回 false。",
       "example": "view.SetVisible(\"empty\", false);"
     },
@@ -832,7 +910,7 @@
           "type": "bool"
         }
       ],
-      "line": 1098,
+      "line": 1187,
       "description": "同步 disabled 属性和节点禁用状态。禁用当前焦点节点时先失焦。目标缺失返回 false。对实际控件逐一设置，容器不提供浏览器 fieldset 语义。",
       "example": "view.SetDisabled(\"send\", true);"
     },
@@ -850,7 +928,7 @@
           "type": "string"
         }
       ],
-      "line": 1121,
+      "line": 1210,
       "description": "以声明列表整体替换行内样式，空串清空，省略选择器与花括号。找不到节点或解析失败返回 false。解析成功不能保证渲染器支持每一项。",
       "example": "view.SetStyle(\"job0\", \"color: #fff; opacity: .8;\");"
     },
@@ -877,8 +955,8 @@
           "defaultExpression": "false"
         }
       ],
-      "line": 1143,
-      "description": "更新一个行内属性。末参决定 !important。传空字符串移除同名行内声明，仍可能有简写或样式表生效。字体示例见 [字体注册](CSS.md#字体注册)。保留 -- 自定义属性名大小写。找不到目标、名称无效或多条声明返回 false。",
+      "line": 1232,
+      "description": "更新一个行内属性。末参决定 !important。传空字符串移除同名行内声明，仍可能有简写或样式表生效。字体示例见 CSS 的“字体注册”一节。保留 -- 自定义属性名大小写。找不到目标、名称无效或多条声明返回 false。",
       "example": "view.SetStyleProperty(\"job0\", \"border-color\", \"#80e9c7\", true);"
     },
     {
@@ -895,7 +973,7 @@
           "type": "float"
         }
       ],
-      "line": 1255,
+      "line": 1348,
       "description": "按像素设置纵向偏移，空 ID 指根滚动区。受范围限制和吸附影响。无页面、无视觉对象或该节点不是可滚动容器时返回 false。true 可表示已在该位置。",
       "example": "bool accepted = view.ScrollTo(\"jobs\", 120);"
     },
@@ -910,7 +988,7 @@
           "defaultExpression": "\"\""
         }
       ],
-      "line": 1274,
+      "line": 1367,
       "description": "返回当前纵向偏移像素，省略参数或传空 ID 读取根滚动区。无页面、无目标和位于顶部时均可能返回 0。",
       "example": "float y = view.GetScrollTop();"
     },
@@ -929,8 +1007,8 @@
           "defaultExpression": "\"nearest\""
         }
       ],
-      "line": 1302,
-      "description": "处理待刷新项，从内到外滚动可滚动祖先。支持 nearest、start、center、end。目标缺失、视口隐藏或路径上存在不可显示节点时返回 false。不会自动展开 details。",
+      "line": 1395,
+      "description": "处理待刷新项，从内到外滚动可滚动祖先。支持 nearest、start、center、end。滚动到固定浮层边界即停止，目标本身是固定浮层时不滚动外层。目标缺失、视口隐藏或路径上存在不可显示节点时返回 false。不会自动展开 details。",
       "example": "bool shown = view.ScrollIntoView(\"job2\", \"center\");"
     },
     {
@@ -947,7 +1025,7 @@
           "type": "ScriptCaller"
         }
       ],
-      "line": 1345,
+      "line": 1444,
       "description": "将当前视图内一个区分大小写的动作名映射到 void OnSave(DZWebEvent e)。同名注册覆盖旧处理器，多个名字可以共享一个 ScriptCaller。已注册的动作优先于远程 JSON 同名动作。",
       "example": "view.RegisterAction(\"save\", ScriptCaller.Create(OnSave));"
     },
@@ -961,7 +1039,7 @@
           "type": "string"
         }
       ],
-      "line": 1350,
+      "line": 1449,
       "description": "删除该视图的指定动作。节点的标记仍保留，后续调用不再分派给原回调。",
       "example": "view.UnregisterAction(\"save\");"
     },
@@ -975,8 +1053,8 @@
           "type": "string"
         }
       ],
-      "line": 1620,
-      "description": "刷新待处理布局后激活可见且已创建 Frame 的节点，沿祖先寻找行为。无目标、不可见或未处理可返回 false。禁用节点会消费激活并返回 true，结果不能代表业务成功。",
+      "line": 1719,
+      "description": "刷新待处理布局后激活可见且已创建 Frame 的节点，沿祖先寻找行为，最多查到最近的固定浮层根节点。无目标、不可见或未处理可返回 false。禁用节点会消费激活并返回 true，结果不能代表业务成功。",
       "example": "bool handled = view.Click(\"send\");"
     },
     {
@@ -989,7 +1067,7 @@
           "type": "string"
         }
       ],
-      "line": 1716,
+      "line": 1817,
       "description": "直接分派 form 的 onsubmit，不自动发 HTTP、不做浏览器校验。表单无效、缺少 onsubmit 或回调不可用返回 false。不要在同一提交回调里递归调用。",
       "example": "bool dispatched = view.SubmitForm(\"pack\");"
     }
@@ -1672,7 +1750,7 @@
           "type": "bool"
         }
       ],
-      "line": 1217,
+      "line": 1310,
       "clientOnly": true
     },
     {
@@ -1693,7 +1771,7 @@
           "type": "bool"
         }
       ],
-      "line": 1238
+      "line": 1331
     },
     {
       "name": "OnMouseEnter",
@@ -1713,7 +1791,7 @@
           "type": "int"
         }
       ],
-      "line": 1477
+      "line": 1576
     },
     {
       "name": "OnMouseLeave",
@@ -1737,7 +1815,7 @@
           "type": "int"
         }
       ],
-      "line": 1483
+      "line": 1582
     },
     {
       "name": "OnMouseButtonDown",
@@ -1761,7 +1839,7 @@
           "type": "int"
         }
       ],
-      "line": 1495
+      "line": 1594
     },
     {
       "name": "OnMouseButtonUp",
@@ -1785,7 +1863,7 @@
           "type": "int"
         }
       ],
-      "line": 1551
+      "line": 1650
     },
     {
       "name": "OnClick",
@@ -1809,7 +1887,7 @@
           "type": "int"
         }
       ],
-      "line": 1597
+      "line": 1696
     },
     {
       "name": "OnKeyDown",
@@ -1833,7 +1911,7 @@
           "type": "int"
         }
       ],
-      "line": 1722
+      "line": 1823
     },
     {
       "name": "OnMouseWheel",
@@ -1857,7 +1935,7 @@
           "type": "int"
         }
       ],
-      "line": 1752
+      "line": 1853
     },
     {
       "name": "OnFocus",
@@ -1877,7 +1955,7 @@
           "type": "int"
         }
       ],
-      "line": 1851
+      "line": 1954
     },
     {
       "name": "OnFocusLost",
@@ -1897,7 +1975,7 @@
           "type": "int"
         }
       ],
-      "line": 1867
+      "line": 1970
     },
     {
       "name": "OnChange",
@@ -1921,7 +1999,7 @@
           "type": "bool"
         }
       ],
-      "line": 1875
+      "line": 1978
     }
   ]
 }

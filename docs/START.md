@@ -8,6 +8,8 @@
 >
 > 用 UTF-8 HTML 描述结构，使用本手册列出的 CSS 子集，用 Enforce Script 持有 ref DZWebView 并绑定 ScriptCaller。所有动态文本走 SetData 或 SetText。宿主动作需有匹配的 RegisterAction 和 void 回调。远程页面的纯界面交互也可用动作 JSON，按远程页面章节实现。只调用业务 API，禁止杜撰方法、写 JavaScript 或直接依赖 DZW 内部类。
 >
+> 菜单、提示或对话框需要跨过父级裁剪时，查“固定浮层”和“浮层接口”。例如用 `position: fixed; z-index: var(--dzw-layer-dropdown);` 显示下拉菜单。菜单贴按钮用 `PlaceLayerAt`，跟随鼠标用 `MoveLayer`，恢复 CSS 位置用 `ResetLayerPosition`，同级置顶用 `BringLayerToFront`。先确认目标项目的核心包含这些 API。
+>
 > 需要物品或角色模型时，先查“物品与角色预览”和“原生预览接口”。本地页面使用 `<item-preview>` 或 `<player-preview>`。远程页面用图片，或让宿主单独创建本地预览视图。
 >
 > 需要任务世界地图时查“原生地图”和“原生地图接口”。本地和远程页都能放 `<dayz-map>`，手动打包核心时保留 `gui/map.layout`。用 Enforce 添加标记，鼠标选点先判断 `e.HasMapPosition`。
@@ -26,6 +28,8 @@
 2. 在宿主布局放一个有实际宽高的 `FrameWidgetClass`。控制器在宿主创建后构造视图，使用成员 `ref` 保持引用。每个视图持有自己的数据、页面、动作表和 URL 订阅。
 3. 初始化时注册动作，设置初始数据，加载页面。页面加载成功后才按 ID 操作控件、展开模板。普通状态变化只更新对应键、类名或值。关闭时释放强引用。宿主负责光标、输入、HUD 和菜单生命周期。
 4. 文件页面以 PBO 虚拟路径加载，保留 HTML、CSS、layout 和贴图资源。字符串页面只使用传入的 CSS、style 块或行内样式。诊断客户端统一使用 1920×1080，通过改变宿主尺寸检查小屏布局。
+
+独立部署带图标的核心时，`@DZWebView/mod.cpp` 与 `Addons` 同级。`@DZWebView/Addons/DZWebView.pbo` 内保留 `gui/modicon_ca.paa`、`gui/modicon_hover_ca.paa` 和用于模组说明的 `stringtable.csv`。从源码打包时将 `source/DZWebView/mod.cpp` 复制到模组根目录，打包器跳过此文件。业务 Mod 只需声明依赖，保留自己的 `mod.cpp`。
 
 需要苹方或微软雅黑时，在客户端和专服同时加载 [DZFonts](https://steamcommunity.com/sharedfiles/filedetails/?id=3866425344)，在页面或共享主题中设置 `body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }`。不使用该字体时只加载核心即可。字体选择已并入核心，请移除旧的 `DCR_Fonts_WebView.pbo`，将 `DCR_Fonts.pbo` 替换为 `DZFonts.pbo`。
 

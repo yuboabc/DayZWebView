@@ -71,10 +71,12 @@
 | --- | --- |
 | `transform scale opacity color` | 常规平移动画优先用 transform。几何值可过冲，颜色通道和透明度受限。透明度限定在 0 到 1 |
 | `background-color border-color` | 纯色背景与已存在的边框，可用 1 至 4 个边框色。background 可以写纯色。无法逐帧插值渐变色标、贴图、圆角、阴影或边框宽度 |
-| `left top` | 关键帧要求 position: absolute。过渡读取前后位置，建议也用绝对定位。常规流移动优先用 translate |
+| `left top` | 关键帧支持 `position: absolute` 和 `position: fixed`。百分比分别参照直接父级内容区和 WebView 视口。过渡读取前后位置，常规流移动优先用 translate |
 | `width height` | 仅适合无文字、无子盒、非 input 的叶子，如独立进度条。受最小最大尺寸限制。需要缩放整个面板时改用 scale |
 
 `transition: all` 只覆盖已实现的插值属性。没有对 display、布局间隙、网格轨道、font-size 或 CSS 自定义属性本身做通用插值。`transform` 和独立 `scale` 可分别占用不同动画通道，便于同时实现悬停和持续运动。过渡被中途改变目标时从当前画面继续。
+
+固定浮层的 `width` 和 `height` 关键帧同样以视口为百分比基准，仍受上表的叶子节点限制。持续跟随鼠标用 `MoveLayer`，无需逐帧切换 CSS。要从手动位置回到样式指定的位置，先调用 `ResetLayerPosition`。窗口置顶使用 `BringLayerToFront`，`z-index` 不做插值。
 
 ## 曲线和控制
 

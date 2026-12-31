@@ -41,6 +41,7 @@ void OnChoose(DZWebEvent e)
 | 场景 | 组件行为 |
 | --- | --- |
 | 普通点击 | 从目标上溯到第一个可处理节点，处理后停止。禁用节点消费激活。显式 click 动作优先于 summary、默认提交、重置和页内跳转。没有 DOM 捕获、通用冒泡监听或 preventDefault |
+| 固定浮层 | 点击从目标上溯到最近的 `position: fixed` 根节点为止。浮层内的滚动区到达边界后，滚轮不会继续滚动浮层外的祖先。`ScrollIntoView` 也遵守该边界 |
 | `label` | 有 for 时找对应 input，否则找标签内首个 input。文本输入尝试聚焦，勾选项转交给对应控件。事件绑定在实际控件上 |
 | `checkbox` 与 `radio` | 更新勾选状态，依次发送已声明的 input、change、click。已选中的 radio 再次点击只执行显式 click。自动取消的同组项不单独发送 change |
 | 文本输入 | 用户改变内容触发 input。编辑完成、Enter 或失焦会提交尚未提交的 change。失焦后发送 blur，之后新控件发送 focus。同一次已提交的修改不会重复发送 change |
@@ -55,6 +56,10 @@ void OnChoose(DZWebEvent e)
 同名 radio 以所属 form 和非空 name 分组，表单外的同名单选项也共享同一个空归属。初始标记只给组内一项写 checked。details 同名分组覆盖整个页面。表单内普通动作按钮显式写 `type="button"`，提交按钮用 `<button type="submit">`，并把 onsubmit 放到 form。不要在提交按钮上再注册同一个 click 动作。
 
 需要保存当前视角时，在确认按钮的动作中读取 `m_WebView.GetAttribute("survivor", "data-yaw")` 和 `m_WebView.GetAttribute("survivor", "data-zoom")`。没有写过属性时会得到空串，角度和倍率的显示默认值分别为 0 和 1。清单中的非交互预览建议省略 `data-interactive`，保留外层滚动。
+
+## 浮层的输入与焦点
+
+纯提示设置 `pointer-events: none`，避免浮层出现在鼠标下方后抢走悬停。可交互菜单应保留指针命中。要让点击空白处关闭对话框，把遮罩和对话框设为两个固定浮层，只给遮罩绑定关闭动作。`BringLayerToFront` 只改变绘制先后。需要限制 Tab、处理 Esc、恢复原输入焦点或屏蔽游戏操作时由宿主管理。
 
 ## 可复制的表单片段
 

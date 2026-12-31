@@ -24,7 +24,7 @@ input:checked + label { color: var(--accent); }
 
 - 相同优先级后写覆盖先写。先应用匹配规则，再应用行内样式，`!important` 可覆盖普通声明。自定义属性 `--name` 区分大小写并沿祖先查找，`var()` 支持嵌套回退，无法解析的值会跳过。使用 `SetStyleProperty("page", "--accent", "#f0cf8a")` 可更新一个子树的主题。
 - 默认继承多项文字样式、列表标记、visibility 和 pointer-events。部分字体声明支持显式 inherit。避免将 initial、unset、revert 或 inherit 当作所有属性通用的重置方式，需撤销行内覆盖时用 `SetStyleProperty(id, name, "")`。
-- 伪元素可以参与普通流、Flex、Grid 或绝对定位。生成文字不会解析成 HTML，不计入 GetText 和结构序号。img、item-preview、player-preview、dayz-map、canvas、video、input、br、hr 及 display 为 table、table-row、table-row-group 的节点不生成。需装饰时放到外层容器。
+- 伪元素可以参与普通流、Flex、Grid、绝对定位或固定定位。生成文字不会解析成 HTML，不计入 GetText 和结构序号。img、item-preview、player-preview、dayz-map、canvas、video、input、br、hr 及 display 为 table、table-row、table-row-group 的节点不生成。需装饰时放到外层容器。
 - 识别 `/* 注释 */`、`@media`、`@font-face`、`@keyframes`、`@-webkit-keyframes`，跳过 `@charset`。不使用 `@import`、`@supports`、`@layer`、通用 CSS 嵌套、`:has()`、`:focus-visible`、`::placeholder` 或 `::marker`。
 
 ```css
@@ -57,8 +57,8 @@ input:checked + label { color: var(--accent); }
 | `box-sizing` | 默认 border-box，也可用 content-box。内容区还要扣除内边距与边框，过小的声明尺寸可能被撑大 |
 | `width height min-width min-height max-width max-height aspect-ratio` | 可用长度、百分比、auto 及数值函数。aspect-ratio 写 `16 / 9` 或单个正数，保留一轴自动尺寸。百分比高度不要依赖高度尚未确定的祖先 |
 | `margin padding` | 1 至 4 值和四向长属性，后缀为 top、right、bottom、left。百分比参照父宽。块级水平居中用明确宽度配 `margin: 0 auto`。无外边距折叠，内边距非负 |
-| `position left top right bottom inset` | 常规流为默认。relative 只应用 left/top 偏移。absolute 相对直接父级内容区，支持四向偏移，左右或上下同时给出可拉伸自动尺寸。inset 按上右下左展开。sticky 用 top 吸附。无 fixed |
-| `z-index visibility pointer-events` | 同父控件间使用整数排序。`visibility: hidden` 保留布局，visible 恢复。`pointer-events: none` 可用于装饰，auto 恢复。没有浏览器完整层叠上下文 |
+| `position left top right bottom inset` | 常规流为默认。relative 只应用 left/top 偏移。sticky 用 top 吸附。absolute 相对直接父级内容区，fixed 相对当前 WebView 视口。后两者均支持四向偏移，左右或上下同时给出可拉伸自动尺寸。inset 按上右下左展开 |
+| `z-index visibility pointer-events` | 普通节点在同父控件间按整数排序，固定浮层在当前视图内跨容器排序。`visibility: hidden` 保留布局，visible 恢复。装饰和提示可用 `pointer-events: none`，auto 恢复 |
 | `overflow overflow-y` | overflow 映射为单值 overflow-y。visible、hidden、clip、auto、scroll。后两种启用纵向滚动，先限制 height 或 max-height。根文档默认允许纵向滚动。无横向滚动 |
 | `scroll-snap-type scroll-snap-align` | 容器支持 `y mandatory` 或 `block mandatory`。直接子项可取 start、center、end。配合 `scroll-padding-top` 和 `scroll-margin-top` 留出顶部空间 |
 | `content-visibility` | 在滚动容器的**直接子项**上用 auto。当前保留可视区上下各约四分之一视口的缓冲以及持有焦点的子树。离屏节点可能释放 Widget，文档节点、输入状态和布局计算仍保留 |
@@ -74,6 +74,79 @@ m_WebView.ScrollIntoView("job18", "start");
 float offset = m_WebView.GetScrollTop("jobs");
 m_WebView.ScrollTo("jobs", 0);
 ```
+
+## 固定浮层
+
+让角标随卡片滚动时用 `position: absolute`。要让菜单脱离列表裁剪、提示覆盖地图，或让两个不同容器里的窗口互相置顶，用 `position: fixed`。定位范围是当前 WebView，外部宿主、其他视图和游戏菜单的顺序由宿主控制。
+
+固定元素以视口宽高计算定位偏移和尺寸百分比，不占父级布局空间，不增加滚动范围或吸附点。祖先的滚动、裁剪与缩放不会移动或缩放浮层。DOM 归属、样式继承、祖先显隐和透明度仍生效。放在 `content-visibility: auto` 列表行内的浮层会随行回收，需要常驻的菜单可放到列表外并用按钮 ID 定位。
+
+### 预设层级
+
+使用 `z-index: var(--dzw-layer-dialog)` 或整数。非负固定浮层在普通页面上方，负值在内容后方。数值越大越靠前，同值默认后挂载者在前。仅需要在同级中切换前后时调用 `BringLayerToFront`。
+
+| CSS 变量 | 默认值 | 典型用途 |
+| --- | ---: | --- |
+| `--dzw-layer-background` | 0 | 固定层背景 |
+| `--dzw-layer-content` | 100 | 内容与预览 |
+| `--dzw-layer-navigation` | 1000 | 导航 |
+| `--dzw-layer-popup` | 5000 | 普通弹窗 |
+| `--dzw-layer-backdrop` | 6000 | 对话框遮罩 |
+| `--dzw-layer-dialog` | 7000 | 对话框 |
+| `--dzw-layer-dropdown` | 8000 | 下拉菜单 |
+| `--dzw-layer-context-menu` | 9000 | 右键菜单 |
+| `--dzw-layer-tooltip` | 10000 | 悬停提示 |
+
+省略固定层的 `z-index` 或写 `auto` 时取 5000。内置变量在 `var()` 查找不到页面声明时生效。例如在 `:root` 覆盖 `--dzw-layer-popup`，只影响显式引用该变量的声明。组件未实现浏览器完整的层叠上下文。不要直接修改原生 Widget 的 `SetSort` 或把 `GetSort()` 当成 CSS 数值。
+
+### 在有裁剪的工具栏里打开菜单
+
+```html
+<div id="toolbar">
+  <button type="button" id="more" data-action="openMenu">更多</button>
+  <div id="menu" hidden>
+    <button type="button" id="close-menu" data-action="closeMenu">关闭</button>
+  </div>
+</div>
+<div id="tip" hidden>查看物品详情</div>
+```
+
+```css
+#toolbar { height: 48px; overflow: hidden; }
+#menu, #tip {
+  position: fixed;
+  padding: 10px;
+  background: #202938;
+  color: #fff;
+  border-radius: 6px;
+}
+#menu { width: 220px; z-index: var(--dzw-layer-dropdown); }
+#tip { width: 180px; z-index: var(--dzw-layer-tooltip); pointer-events: none; }
+```
+
+在持有 `ref DZWebView m_View` 的控制器内，创建视图后调用一次 `RegisterMenuActions()`。按钮激活时显示并定位菜单。下方空间不足且上方更宽裕时，菜单会向上展开。
+
+```cpp
+void RegisterMenuActions()
+{
+    m_View.RegisterAction("openMenu", ScriptCaller.Create(OpenMenu));
+    m_View.RegisterAction("closeMenu", ScriptCaller.Create(CloseMenu));
+}
+
+void OpenMenu(DZWebEvent e)
+{
+    m_View.SetVisible("menu", true);
+    if (!m_View.PlaceLayerAt("menu", "more", 6))
+        m_View.SetVisible("menu", false);
+}
+
+void CloseMenu(DZWebEvent e)
+{
+    m_View.SetVisible("menu", false);
+}
+```
+
+`PlaceLayerAt` 只定位一次，滚动或移动锚点后按需重调。跟随鼠标的 `tip` 使用“浮层接口”中的 `MoveTip` 示例。模态对话框可分别给遮罩和窗口设置 `position: fixed`，遮罩用 `inset: 0` 与 `var(--dzw-layer-backdrop)`，窗口用 `var(--dzw-layer-dialog)`。宿主处理焦点限制、Esc 和游戏输入。
 
 ## Flex、Grid、列表和表格
 

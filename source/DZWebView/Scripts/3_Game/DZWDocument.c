@@ -54,6 +54,16 @@ class DZWSource
     // and nested var(), rgb(), minmax() and calc() may contain separators.
     static void SplitCSS(string text, string separator, array<string> parts)
     {
+        // A single property or selector has no delimiter to disambiguate.
+        // Keep the quote/function scanner for actual lists.
+        if (!text.Contains(separator))
+        {
+            text.TrimInPlace();
+            if (text != "")
+                parts.Insert(text);
+            return;
+        }
+
         int start = 0;
         int depth = 0;
         string quote;
@@ -346,6 +356,7 @@ class DZWNode : Managed
     bool LeadingSpace;
     bool Preserve;
     bool StyleDirty = true;
+    bool Projects;
     DZWNode Parent;
     DZWNode Form;
     DZWNode LabelField;
@@ -573,6 +584,7 @@ class DZWBinding
 class DZWDocument
 {
     ref DZWNode Root = new DZWNode("#document");
+    ref DZWLayerStack Layers;
     ref DZWStyleSheet Sheet = new DZWStyleSheet;
     ref map<string, DZWNode> IDs = new map<string, DZWNode>;
     ref map<string, ref array<DZWNode>> Bound = new map<string, ref array<DZWNode>>;
@@ -615,6 +627,9 @@ class DZWDocument
 
     protected void Register(DZWNode node)
     {
+        if (node.Tag == "item-preview" || node.Tag == "player-preview" || node.MapView)
+            Sheet.HasProjections = true;
+
         if (node.Id != "")
             IDs.Set(node.Id, node);
 

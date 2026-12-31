@@ -50,6 +50,8 @@ class DZWStyle extends DZWTransform
     bool PreserveSpaces;
     bool PreserveBreaks;
     bool Absolute;
+    bool Fixed;
+    int Sort;
     bool Column;
     bool Reverse;
     bool WrapReverse;
@@ -312,6 +314,8 @@ class DZWStyle extends DZWTransform
 
             if (owner && !stack.Contains(" " + key + " "))
                 replacement = owner.Variables(owner.Values.Get(key), stack + key + " ");
+            else if (!owner && key.IndexOf("--dzw-layer-") == 0)
+                replacement = DZWLayer.Preset(key);
 
             // Do not evaluate an unused fallback. It may refer to an unset
             // variable or contain a complete calc(), gradient or rgb() value.
@@ -629,7 +633,18 @@ class DZWStyle extends DZWTransform
             ListStyle = Values.Get("list-style-type");
 
         Inline = Display == "inline" || Display == "inline-block" || Display == "inline-flex" || Display == "inline-grid";
-        Absolute = Values.Get("position") == "absolute";
+        string position = Values.Get("position");
+        Fixed = position == "fixed";
+        Absolute = Fixed || position == "absolute";
+        if (position == "sticky")
+        {
+            sheet.HasSticky = true;
+            Sort = 2;
+        }
+        else if (Fixed)
+            Sort = DZWLayer.POPUP;
+        if (Values.Contains("z-index") && (!Fixed || Values.Get("z-index") != "auto"))
+            Sort = Values.Get("z-index").ToInt();
         ContentBox = Values.Get("box-sizing") == "content-box";
         string ratio = Values.Get("aspect-ratio");
         if (ratio != "" && ratio != "auto")

@@ -16,6 +16,12 @@ class DZWItemPreview
         Clear();
     }
 
+    void SyncLayer()
+    {
+        if (m_Widget)
+            DZWLayer.SyncNative(m_Widget, 2);
+    }
+
     void Clear()
     {
         if (m_Widget && m_Item)
